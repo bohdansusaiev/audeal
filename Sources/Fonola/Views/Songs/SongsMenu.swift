@@ -37,7 +37,7 @@ struct SongsMenu: View {
     /// Downloads those not downloaded yet; when they all are, removes them.
     private func toggleDownloads() {
         if tracks.allSatisfy({ downloads.contains($0.videoID) }) {
-            tracks.forEach { downloads.remove(videoID: $0.videoID) }
+            downloads.remove(videoIDs: Set(tracks.map(\.videoID)))
         } else {
             downloads.download(tracks)   // one already here stays as it is
         }

@@ -106,7 +106,7 @@ final class Downloads {
     func localStream(_ videoID: String) -> ResolvedStream? {
         guard let song = index.songs[videoID], let file = song.file else { return nil }
         guard FileManager.default.isReadableFile(atPath: file.path(percentEncoded: false)) else {
-            if DownloadIndex.isGone(file) { index.removeSong(videoID) }
+            if DownloadIndex.isGone(file) { index.removeSongs([videoID]) }
             return nil
         }
         return .local(file, duration: song.duration, loudnessDb: song.loudnessDb)
@@ -207,7 +207,7 @@ final class Downloads {
             tell("Couldn't Download", "“\(song.title)” couldn't download. \(error.localizedDescription)")
         }
         // Mostly it passes (offline, a server error, a full disk): it stays listed, and downloads at the next launch.
-        if Self.isFinal(error) { index.removeSong(id) }
+        if Self.isFinal(error) { index.removeSongs([id]) }
     }
 
     /// After a song: the next one, or with none left, the index is saved without waiting.
@@ -235,18 +235,22 @@ final class Downloads {
 
     /// A row: its songs go to the Trash, but for those another row holds too.
     func remove(_ item: DownloadItem) {
+        var index = self.index
         index.items.removeAll { $0.id == item.id }
         let held = Set(index.items.flatMap(\.videoIDs))
-        discard(item.videoIDs.filter { !held.contains($0) })
+        discard(Set(item.videoIDs).subtracting(held), from: index)
     }
 
-    /// Remove the standalone row first. Without one, remove the song from every collection.
-    func remove(videoID: String) {
-        if index.items.contains(where: { $0.id == videoID && $0.kind == .song }) {
-            index.items.removeAll { $0.id == videoID && $0.kind == .song }
-            if index.items.contains(where: { $0.videoIDs.contains(videoID) }) { return }
-        }
-        discard([videoID])
+    func remove(videoID: String) { remove(videoIDs: [videoID]) }
+
+    /// A song with a row of its own loses that first, and stays while another row holds it. One without is removed from
+    /// every collection.
+    func remove(videoIDs: Set<String>) {
+        var index = self.index
+        let alone = Set(index.items.filter { $0.kind == .song && videoIDs.contains($0.id) }.map(\.id))
+        index.items.removeAll { $0.kind == .song && alone.contains($0.id) }
+        let held = Set(index.items.flatMap(\.videoIDs))
+        discard(videoIDs.subtracting(alone.intersection(held)), from: index)
     }
 
     func removeAll() {
@@ -258,16 +262,18 @@ final class Downloads {
         index = DownloadIndex()
     }
 
-    private func discard(_ ids: [String]) {
-        var index = self.index, songs: [DownloadedSong] = []
+    /// Takes `index`, with the rows already out, and the songs out of it: one change, and one pass, however many.
+    private func discard(_ ids: Set<String>, from index: DownloadIndex) {
+        var index = index, progress = self.progress
+        let songs = ids.compactMap { index.songs[$0] }
         for id in ids {
             running.removeValue(forKey: id)?.cancel()
-            queue.removeAll { $0 == id }
             progress[id] = nil
-            if let song = index.songs[id] { songs.append(song) }
-            index.removeSong(id)
         }
+        queue.removeAll(where: ids.contains)
+        index.removeSongs(ids)
         self.index = index
+        self.progress = progress
         trash(songs)
         pump()
     }

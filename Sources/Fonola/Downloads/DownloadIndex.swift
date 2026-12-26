@@ -8,20 +8,20 @@ struct DownloadIndex: Codable, Equatable, Sendable {
     /// What Library › Downloads lists, newest first.
     var items: [DownloadItem] = []
 
-    /// Takes a song out, and out of every item; an item left empty goes too.
-    mutating func removeSong(_ videoID: String) {
-        songs[videoID] = nil
+    /// Takes songs out, and out of every item, in one pass; an item left empty goes too.
+    mutating func removeSongs(_ videoIDs: Set<String>) {
+        guard !videoIDs.isEmpty else { return }
+        for id in videoIDs { songs[id] = nil }
         items = items.compactMap { item in
             var item = item
-            item.videoIDs.removeAll { $0 == videoID }
+            item.videoIDs.removeAll(where: videoIDs.contains)
             return item.videoIDs.isEmpty ? nil : item
         }
     }
 
     /// Forgets the songs whose file is gone (deleted in Finder, say). Not those on a drive that isn't connected.
     mutating func dropMissingFiles() {
-        let gone = songs.values.filter { $0.file.map(Self.isGone) ?? false }
-        for song in gone { removeSong(song.videoID) }
+        removeSongs(Set(songs.values.filter { $0.file.map(Self.isGone) ?? false }.map(\.videoID)))
     }
 
     /// Whether `file` was deleted, rather than being on a drive that's away, or in a folder macOS doesn't let the app

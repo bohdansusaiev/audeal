@@ -97,6 +97,49 @@ struct DownloadQueueTests {
             try await wait { downloads.progress.isEmpty }
         }
     }
+
+    // MARK: Removing
+
+    /// Every song removed went through every row anew: a playlist of 5,000 took seconds.
+    @Test func removingGoesByHowManyThereAre() throws {
+        func seconds(_ count: Int) -> Double {
+            let ids = (0..<count).map { "song number \($0)" }
+            var index = DownloadIndex()
+            for id in ids {
+                index.songs[id] = DownloadedSong(videoID: id, title: id, artist: "", file: URL(filePath: "/nowhere/\(id)"))
+            }
+            index.items = [DownloadItem(id: "VL1", kind: .playlist, title: "", subtitle: "", videoIDs: ids)]
+            return (0..<3).map { _ in
+                var index = index
+                let began = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                index.dropMissingFiles()
+                #expect(index == DownloadIndex())
+                return Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - began) / 1e9
+            }.min()!
+        }
+        let few = seconds(300), many = seconds(3000)
+        #expect(many < few * 30, "\(many) s for 3,000, \(few) s for 300")
+    }
+
+    @Test func removingManyIsOneChangeAndKeepsWhatOthersHold() async throws {
+        try await withFolder { folder in
+            let gone = OSAllocatedUnfairLock(initialState: Set<String>())
+            var outside = downloading(into: folder)
+            outside.trash = { file in gone.withLock { _ = $0.insert(file.lastPathComponent) } }
+            let downloads = Downloads(indexURL: folder.appending(path: "downloads.json"), outside: outside)
+            let list = DownloadItem(id: "VL1", kind: .playlist, title: "", subtitle: "", videoIDs: [])
+            downloads.download(list, tracks: ["b", "c", "d"].map(track))
+            downloads.download(["a", "b"].map(track))
+            try await wait { downloads.progress.isEmpty }
+            let changes = changes(of: downloads)
+            downloads.remove(videoIDs: ["a", "b", "c"])
+            #expect(changes.withLock(\.self) == 1)
+            #expect(downloads.index.items.map(\.id) == ["VL1"])
+            #expect(downloads.index.items.first?.videoIDs == ["b", "d"], "b only loses its own row")
+            try await wait { gone.withLock { $0.count } == 2 }
+            #expect(gone.withLock(\.self) == ["a.m4a", "c.m4a"])
+        }
+    }
 }
 
 // MARK: - What the tests share
