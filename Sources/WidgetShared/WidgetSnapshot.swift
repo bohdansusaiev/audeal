@@ -36,10 +36,13 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var upNext: [Song]
     /// The song starts again at its end, rather than the next. Nil, as older snapshots have it, means no.
     public var repeatsSong: Bool?
+    /// How fast it plays, but for the usual speed. Nil, as older snapshots have it, means that.
+    public var speed: Double?
 
     public init(song: Song? = nil, isPlaying: Bool = false, position: Double = 0, duration: Double = 0,
                 isLive: Bool? = nil, date: Date = .now, isLiked: Bool? = nil, upNext: [Song] = [],
-                repeatsSong: Bool? = nil) {
+                repeatsSong: Bool? = nil, speed: Double? = nil) {
+        self.speed = speed
         (self.song, self.isPlaying, self.position, self.duration) = (song, isPlaying, position, duration)
         self.isLive = isLive
         (self.date, self.isLiked, self.upNext, self.repeatsSong) = (date, isLiked, upNext, repeatsSong)
@@ -54,25 +57,30 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         if repeatsSong == true, duration > 0 {   // a few rounds: each tells Fonola's next snapshot
             return entries + (1...4).map { round in
                 var again = self
-                (again.position, again.date) = (0, start.addingTimeInterval(duration * Double(round)))
+                (again.position, again.date) = (0, start.addingTimeInterval(duration / rate * Double(round)))
                 return again
             }
         }
         while let next = current.upNext.first, current.duration > 0 {
-            let starts = current.start.addingTimeInterval(current.duration)
+            let starts = current.start.addingTimeInterval(current.duration / current.rate)
             current = WidgetSnapshot(song: next, isPlaying: true, position: 0, duration: next.duration ?? 0,
-                                     date: starts, isLiked: next.isLiked, upNext: Array(current.upNext.dropFirst()))
+                                     date: starts, isLiked: next.isLiked, upNext: Array(current.upNext.dropFirst()),
+                                     speed: current.speed)
             entries.append(current)
         }
         return entries
     }
 
     /// When the song started, had it played straight through: the widget's timers count from it.
-    public var start: Date { date.addingTimeInterval(-position) }
+    public var start: Date { date.addingTimeInterval(-position / rate) }
+
+    public var end: Date { start.addingTimeInterval(duration / rate) }
+
+    private var rate: Double { speed.map { $0 > 0 ? $0 : 1 } ?? 1 }
 
     /// Seconds into the song at `now`; still while paused.
     public func position(at now: Date) -> Double {
-        isPlaying ? position + now.timeIntervalSince(date) : position
+        isPlaying ? position + now.timeIntervalSince(date) * rate : position
     }
 
     /// Whether the widgets should show this instead of `old`: something besides the clock changed,

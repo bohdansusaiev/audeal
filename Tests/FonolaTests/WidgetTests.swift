@@ -45,6 +45,18 @@ struct WidgetTests {
         #expect(shown.position(at: start + 5) == 15 && paused.position(at: start + 5) == 10)
     }
 
+    /// An episode at 1.5x: its place ran away from the widget's, which was made again every few seconds.
+    @Test func atAnotherSpeedTheClockRunsAlong() {
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let shown = WidgetSnapshot(song: .init(id: "1", title: "Episode", artist: ""), isPlaying: true, position: 30,
+                                   duration: 330, date: now, upNext: [.init(id: "2", title: "", artist: "")], speed: 1.5)
+        var later = shown
+        (later.position, later.date) = (120, now + 60)
+        #expect(!later.needsReload(from: shown))
+        #expect(shown.start == now - 20 && shown.end == now + 200)
+        #expect(shown.upcoming().map(\.date) == [now, now + 200])
+    }
+
     /// The widget's timeline: each Up Next song from when the one before ends, so it changes on time.
     @Test func upcomingSongsStartWhenTheOneBeforeEnds() {
         let now = Date(timeIntervalSinceReferenceDate: 1000)

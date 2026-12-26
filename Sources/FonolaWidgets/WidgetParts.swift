@@ -56,7 +56,7 @@ struct PlaybackBar: View {
                 LiveTag()
             }
         } else if snapshot.duration > 0 {
-            let range = snapshot.start...snapshot.start.addingTimeInterval(snapshot.duration)
+            let range = snapshot.start...snapshot.end
             let stopped = snapshot.isPlaying ? nil : snapshot.date
             VStack(spacing: 4) {
                 if snapshot.isPlaying {
@@ -70,8 +70,11 @@ struct PlaybackBar: View {
                 }
                 // Timer text can take the whole width, so each gets its half rather than a Spacer.
                 HStack(spacing: 0) {
-                    Text(timerInterval: range, pauseTime: stopped, countsDown: false)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // Its clock only counts real seconds: at another speed, just how long is left of them.
+                    if snapshot.speed == nil {
+                        Text(timerInterval: range, pauseTime: stopped, countsDown: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     Text("-\(timerInterval: range, pauseTime: stopped, countsDown: true)")
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
