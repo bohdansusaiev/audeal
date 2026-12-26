@@ -8,7 +8,7 @@ Button "Switch to Mini Player"
 CheckBox "Autoplay" = 1
 CheckBox "Crossfade" = 0
 Heading "Up Next"
-StaticText = From Songs
+StaticText = Playing from “Songs”
 Button "Clear"
 MenuButton
 Button "Track Info"

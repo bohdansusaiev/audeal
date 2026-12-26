@@ -75,8 +75,7 @@ struct PlaylistsView: View {
 
     @ViewBuilder private var status: some View {
         if !account.isSignedIn {
-            ContentUnavailableView("Sign in to see your library", systemImage: "person.crop.circle",
-                                   description: Text("Click Sign In… in the sidebar."))
+            SignInNeeded("Sign in to see your songs, albums and playlists.")
         } else if account.playlists.isEmpty {
             if account.isLoadingLibrary || account.isRefreshingPlaylists {
                 ProgressView()

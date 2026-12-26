@@ -19,7 +19,7 @@ struct StatusHeader: View {
             Text(isPlaying ? "Now Playing" : "Paused")
         }
         .font(.system(size: 11.5, weight: .semibold))
-        .foregroundStyle(isPlaying ? Color.red : .white.opacity(0.6))
+        .foregroundStyle(isPlaying ? Color.ownViolet : .white.opacity(0.6))
         .widgetAccentable()
     }
 }
@@ -126,7 +126,7 @@ struct LikeButton: View {
             Label("Like", systemImage: isLiked ? "hand.thumbsup.fill" : "hand.thumbsup")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 16))
-                .foregroundStyle(isLiked ? Color.red : .white)
+                .foregroundStyle(isLiked ? Color.ownViolet : .white)
                 .frame(width: 28, height: 28)
                 .contentShape(.rect)
         }
@@ -227,4 +227,9 @@ struct OpenLabel: View {
             .frame(height: isSmall ? 26 : 28)
             .background(.white.opacity(0.16), in: .capsule)
     }
+}
+
+extension Color {
+    /// Fonola's violet as it is on dark, a little lighter: a widget's ground is always dark.
+    static let ownViolet = Color(red: 0.765, green: 0.71, blue: 1)
 }

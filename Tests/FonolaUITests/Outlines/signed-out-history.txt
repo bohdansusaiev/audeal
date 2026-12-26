@@ -1,11 +1,12 @@
-StaticText = Sign in to see your history
+StaticText = Your library is waiting
 Heading "History"
 Button "Home"
 Button "Explore"
 StaticText = Your library
 StaticText = Sign in to see your playlists, likes and history.
 Button "Sign In…"
-StaticText = Click Sign In… in the sidebar.
+StaticText = Sign in to see your history.
+Button "Sign In…"
 Button "Open Now Playing"
 Button "Nothing playing"
 CheckBox "Shuffle" = 0

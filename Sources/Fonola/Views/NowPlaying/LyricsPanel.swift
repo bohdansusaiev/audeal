@@ -26,8 +26,11 @@ struct LyricsPanel: View {
             case .success(let lyrics?)?:
                 PlainLyrics(lyrics: lyrics, textSize: textSize, scale: scale, inset: inset)
             case .failure(let error)?:
-                unavailable("Couldn't load the lyrics", systemImage: "wifi.exclamationmark",
-                            description: Text(error.localizedDescription))
+                if compact {
+                    Text("Couldn’t load the lyrics").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    PageProblem("Couldn’t load the lyrics", detail: error.localizedDescription) { await load() }
+                }
             case nil where videoID != nil:
                 ProgressView()
             default:

@@ -36,11 +36,9 @@ struct HistoryView: View {
         .keepsPlace()
         .pageStatus {
             if !account.isSignedIn {
-                ContentUnavailableView("Sign in to see your history", systemImage: "clock",
-                                       description: Text("Click Sign In… in the sidebar."))
+                SignInNeeded("Sign in to see your history.", symbol: "clock")
             } else if let error, sections == nil {
-                ContentUnavailableView("Couldn't load History", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load History", detail: error) { await load() }
             } else if sections == nil {
                 ProgressView()
             } else if sections?.isEmpty == true {

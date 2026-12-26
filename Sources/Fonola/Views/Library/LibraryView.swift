@@ -154,11 +154,9 @@ struct LibraryView: View {
     @ViewBuilder
     private func statusOverlay(visible: [ShelfItem]) -> some View {
         if !account.isSignedIn {
-            ContentUnavailableView("Sign in to see your library", systemImage: "person.crop.circle",
-                                   description: Text("Click Sign In… in the sidebar."))
+            SignInNeeded("Sign in to see your songs, albums and playlists.")
         } else if let error, visible.isEmpty {
-            ContentUnavailableView("Couldn't load this page", systemImage: "wifi.exclamationmark",
-                                   description: Text(error))
+            PageProblem("Couldn’t load this page", detail: error) { self.error = nil; await load() }
         } else if page == nil && visible.isEmpty {
             ProgressView()
         } else if visible.isEmpty {

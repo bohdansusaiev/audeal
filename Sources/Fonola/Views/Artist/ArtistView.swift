@@ -55,8 +55,7 @@ struct ArtistView: View {
         .shelfColumns($columns)
         .pageStatus {
             if let error {
-                ContentUnavailableView("Couldn't load this artist", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load this artist", detail: error) { await load() }
             } else if artist == nil {
                 ProgressView()
             }
@@ -79,7 +78,7 @@ struct ArtistView: View {
                                      startsRadio: shelf.playsAlone)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 28) {
-                    top.frame(minWidth: 330, idealWidth: 330)   // its heading and buttons on one line
+                    top.frame(minWidth: 360, idealWidth: 360)   // its heading and buttons on one line
                     latest.frame(width: 400)
                 }
                 VStack(alignment: .leading, spacing: 28) {

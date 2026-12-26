@@ -37,8 +37,7 @@ struct ExploreView: View {
                 if loading {
                     ProgressView()
                 } else {
-                    ContentUnavailableView("Couldn't load Explore", systemImage: "wifi.exclamationmark",
-                                           description: Text("Check your internet connection, then try again."))
+                    PageProblem("Couldn’t load Explore", detail: String(localized: "Check your internet connection.")) { await load() }
                 }
             }
         }

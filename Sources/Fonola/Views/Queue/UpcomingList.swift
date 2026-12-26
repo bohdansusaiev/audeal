@@ -45,7 +45,7 @@ struct UpcomingList: View {
                     }
                     if !upcoming.isEmpty {
                         if !previous.isEmpty {   // seen by scrolling back: the list opens under it
-                            Text("Up Next")
+                            Text("Next")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(EdgeInsets(top: 12, leading: 8, bottom: 4, trailing: 8))

@@ -6,6 +6,7 @@ struct LikedSongsView: View {
     @Environment(Account.self) private var account
     @Environment(Player.self) private var player
     @State private var error: String?
+    @State private var tries = 0
     @State private var selection = RowSelection<SongRow.ID>()
 
     var body: some View {
@@ -29,11 +30,9 @@ struct LikedSongsView: View {
                                                            thumbnails: tracks.first?.thumbnails ?? [])))
         .pageStatus {
             if !account.isSignedIn {
-                ContentUnavailableView("Sign in to see your liked songs", systemImage: "hand.thumbsup",
-                                       description: Text("Click Sign In… in the sidebar."))
+                SignInNeeded("Sign in to see your liked songs.", symbol: "hand.thumbsup")
             } else if let error, account.liked == nil {
-                ContentUnavailableView("Couldn't load Liked Songs", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load Liked Songs", detail: error) { tries += 1 }
             } else if account.liked == nil {
                 ProgressView()
             } else if tracks.isEmpty {
@@ -41,7 +40,7 @@ struct LikedSongsView: View {
             }
         }
         .navigationTitle("Liked Songs")
-        .task(id: account.identity) {
+        .task(id: [account.identity, tries] as [AnyHashable]) {
             error = nil
             guard account.isSignedIn else { return }
             do { try await account.loadLiked() } catch { self.error = error.localizedDescription }

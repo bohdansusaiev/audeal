@@ -81,7 +81,7 @@ struct HomeView: View {
     /// Home's feed loading, or why it didn't.
     @ViewBuilder private var feedStatus: some View {
         if let error {
-            ContentUnavailableView("Couldn't load Home", systemImage: "wifi.exclamationmark", description: Text(error))
+            PageProblem("Couldn’t load Home", detail: error) { await load() }
         } else if shelves.isEmpty {
             ProgressView()
         }

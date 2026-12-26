@@ -7,6 +7,7 @@ struct AllSongsView: View {
     @AppStorage("groupsSongsByDate") private var groupByDate = false
     @State private var loading = false
     @State private var error: String?
+    @State private var tries = 0
     @State private var selection = RowSelection<SongRow.ID>()
 
     var body: some View {
@@ -43,11 +44,9 @@ struct AllSongsView: View {
         .onChange(of: groupByDate) { selection.clear() }
         .pageStatus {
             if !account.isSignedIn {
-                ContentUnavailableView("Sign in to see your library", systemImage: "music.note",
-                                       description: Text("Click Sign In… in the sidebar."))
+                SignInNeeded("Sign in to see your songs, albums and playlists.")
             } else if let error, !hasSnapshot {
-                ContentUnavailableView("Couldn't load Songs", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load Songs", detail: error) { tries += 1 }
             } else if !hasSnapshot && loading {
                 ProgressView()
             } else if tracks.isEmpty {
@@ -55,7 +54,7 @@ struct AllSongsView: View {
             }
         }
         .navigationTitle("Songs")
-        .task(id: account.identity) {
+        .task(id: [account.identity, tries] as [AnyHashable]) {
             error = nil
             guard account.isSignedIn else { return }
             loading = true

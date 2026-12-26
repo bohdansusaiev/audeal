@@ -106,7 +106,7 @@ struct EpisodeList: View {
 
     var body: some View {
         HStack {
-            Text("Episodes").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            Text("Episodes").font(.title.bold()).accessibilityAddTraits(.isHeader)
             Spacer()
             Picker("Sort", selection: $oldestFirst) {
                 Text("Newest first").tag(false)

@@ -56,7 +56,7 @@ struct UpNextQueue: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Up Next").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 if let source = player.source {
-                    Text("From \(source)").font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    Text("Playing from “\(source)”").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)

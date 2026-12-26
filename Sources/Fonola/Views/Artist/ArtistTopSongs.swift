@@ -47,7 +47,7 @@ struct ArtistTopSongs: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Text("Top songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text("Top songs").font(.title.bold()).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !tracks.isEmpty {
                     downloadTop10Button

@@ -39,8 +39,7 @@ struct BrowseView: View {
         .shelfColumns($columns)
         .pageStatus {
             if let error {
-                ContentUnavailableView("Couldn't load this page", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load this page", detail: error) { await load() }
             } else if page == nil {
                 ProgressView()
             } else if page?.shelves.isEmpty == true {

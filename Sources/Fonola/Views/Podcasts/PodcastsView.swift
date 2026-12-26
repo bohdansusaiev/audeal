@@ -46,18 +46,16 @@ struct PodcastsView: View {
     }
 
     private func heading(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private func status(isEmpty: Bool) -> some View {
         if !isEmpty {
             EmptyView()
         } else if !account.isSignedIn {
-            ContentUnavailableView("Sign in to see your podcasts", systemImage: "person.crop.circle",
-                                   description: Text("Click Sign In… in the sidebar."))
+            SignInNeeded("Sign in to see your podcasts.")
         } else if let error {
-            ContentUnavailableView("Couldn't load this page", systemImage: "wifi.exclamationmark",
-                                   description: Text(error))
+            PageProblem("Couldn’t load this page", detail: error) { self.error = nil; await load() }
         } else if !hasLoaded {
             ProgressView()
         } else {

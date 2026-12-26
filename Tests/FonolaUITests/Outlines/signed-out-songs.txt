@@ -1,4 +1,5 @@
-StaticText = Sign in to see your library
+StaticText = Your library is waiting
+StaticText = Sign in to see your songs, albums and playlists.
 StaticText = Library
 Heading "Songs"
 StaticText = 0 songs · 0 min
@@ -12,7 +13,7 @@ Button "Explore"
 StaticText = Your library
 StaticText = Sign in to see your playlists, likes and history.
 Button "Sign In…"
-StaticText = Click Sign In… in the sidebar.
+Button "Sign In…"
 Button "Open Now Playing"
 Button "Nothing playing"
 CheckBox "Shuffle" = 0

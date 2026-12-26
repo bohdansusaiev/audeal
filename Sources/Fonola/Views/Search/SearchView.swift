@@ -63,15 +63,7 @@ struct SearchView: View {
             if next == .history && context.filter != .songs && context.filter != .videos { context.filter = nil }
         }
         .task(id: context) { await loadOnline() }
-        .task(id: [context.scope, account.identity, account.restrictedMode] as [AnyHashable]) {
-            guard account.isSignedIn, context.scope == .history || context.scope == .everywhere else { return }
-            historyError = nil
-            do {
-                try await account.library.loadHistory()
-            } catch {
-                if !Task.isCancelled { historyError = error.localizedDescription }
-            }
-        }
+        .task(id: [context.scope, account.identity, account.restrictedMode] as [AnyHashable]) { await loadHistory() }
         .task(id: input) {
             let input = input
             let found = await input.hits()
@@ -182,10 +174,11 @@ struct SearchView: View {
     @ViewBuilder private var statusOverlay: some View {
         if hits.isEmpty, pages.hits.isEmpty, top == nil, pages.continuation == nil {
             if context.scope == .history && !account.isSignedIn {
-                ContentUnavailableView("Sign in to search your history", systemImage: "clock")
+                SignInNeeded("Sign in to search your history.", symbol: "clock")
             } else if let error = context.scope == .history ? historyError : onlineError {
-                ContentUnavailableView("Search failed", systemImage: "magnifyingglass",
-                                       description: Text(error))
+                PageProblem("Search failed", symbol: "magnifyingglass", detail: error) {
+                    if context.scope == .history { await loadHistory() } else { await loadOnline() }
+                }
             } else if loadingOnline || searched != input
                         || context.scope == .history && account.library.history == nil {
                 ProgressView()
@@ -359,6 +352,16 @@ private extension SearchView {
                 // What came shows, and See all leads to the page that says what's wrong and tries again.
                 withMotion { expandedData[kind] = ExpandedGroup(hits: merged, hasMore: true) }
             }
+        }
+    }
+
+    private func loadHistory() async {
+        guard account.isSignedIn, context.scope == .history || context.scope == .everywhere else { return }
+        historyError = nil
+        do {
+            try await account.library.loadHistory()
+        } catch {
+            if !Task.isCancelled { historyError = error.localizedDescription }
         }
     }
 

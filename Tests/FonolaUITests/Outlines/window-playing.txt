@@ -57,7 +57,7 @@ StaticText = 3:01
 CheckBox "Autoplay" = 1
 CheckBox "Crossfade" = 0
 Heading "Up Next"
-StaticText = From Songs
+StaticText = Playing from “Songs”
 Button "Clear"
 MenuButton
 StaticText = Song 1

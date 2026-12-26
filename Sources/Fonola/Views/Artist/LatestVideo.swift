@@ -8,7 +8,6 @@ struct LatestVideo: View {
     let source: String
     /// It plays on its own with its radio after, as YouTube Music plays a video whose link has no list.
     var startsRadio = false
-    var heading: Font = .title2.bold()
     @Environment(Player.self) private var player
     @Environment(\.playOrigin) private var origin
     @State private var hovering = false
@@ -16,7 +15,7 @@ struct LatestVideo: View {
     var body: some View {
         if let video = videos.first {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Latest video").font(heading).accessibilityAddTraits(.isHeader)
+                Text("Latest video").font(.title.bold()).accessibilityAddTraits(.isHeader)
                     .frame(minHeight: 28)   // level with the headings beside it, which have See all
                 Button(action: { play(video) }) { picture(video) }
                 .buttonStyle(.plain)

@@ -27,8 +27,9 @@ struct RelatedPanel: View {
             case .success? where !shelves.isEmpty:
                 EmptyView()
             case .failure(let error)?:
-                ContentUnavailableView("Couldn't load Related", systemImage: "wifi.exclamationmark",
-                                       description: Text(error.localizedDescription))
+                PageProblem("Couldn’t load Related", detail: error.localizedDescription) {
+                    await extras.loadRelated(for: player.current)
+                }
             case nil where videoID != nil:
                 ProgressView()
             default:

@@ -77,8 +77,7 @@ struct CollectionView: View {
         .onTapGesture { selection.clear() }   // the page around the table, as in Finder
         .pageStatus {
             if let error {
-                ContentUnavailableView("Couldn't load this page", systemImage: "wifi.exclamationmark",
-                                       description: Text(error))
+                PageProblem("Couldn’t load this page", detail: error) { self.error = nil; await load() }
             } else if page == nil {
                 ProgressView()
             }

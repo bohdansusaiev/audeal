@@ -12,6 +12,8 @@ struct SaveToPlaylistButton: View {
     var arrowEdge: Edge = .bottom
     /// Opens on ⇧⌘S: the + of the player on screen.
     var answersShortcut = false
+    /// On the cover's own colour, where grey would look switched off.
+    var onColor = false
     /// Kept in step with the popover, for a place that would otherwise hide the button under it.
     var isOpen: Binding<Bool>?
     @Environment(Account.self) private var account
@@ -22,7 +24,7 @@ struct SaveToPlaylistButton: View {
         if account.isSignedIn {
             Button("Save to Playlist", systemImage: "text.badge.plus", action: toggle)
                 .labelStyle(.iconOnly)
-                .foregroundStyle(saving == nil ? .secondary : .primary)
+                .foregroundStyle(saving == nil && !onColor ? .secondary : .primary)
                 .help("Save to Playlist… ⇧⌘S")
                 .disabled(song == nil)
                 .modifier(SavePopover(song: song, arrowEdge: arrowEdge, answersShortcut: answersShortcut,

@@ -33,8 +33,7 @@ struct ArtistVideos: View {
                     }
                 } else {
                     HStack(alignment: .top, spacing: 24) {
-                        LatestVideo(videos: videos, source: source, startsRadio: shelf.playsAlone,
-                                    heading: .title.bold())
+                        LatestVideo(videos: videos, source: source, startsRadio: shelf.playsAlone)
                             .frame(maxWidth: .infinity)
                         if !next.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
