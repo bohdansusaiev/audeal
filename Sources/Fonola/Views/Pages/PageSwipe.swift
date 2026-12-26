@@ -4,16 +4,13 @@ import SwiftUI
 /// Two fingers across the page go Back and Forward, as in Safari, if System Settings › Trackpad › Swipe between pages
 /// says so. macOS follows the fingers (`trackSwipeEvent`); a chevron comes in from the side with them.
 struct PageSwipe: View {
-    let canGoBack: Bool
-    let canGoForward: Bool
-    let goBack: () -> Void
-    let goForward: () -> Void
+    let travel: PageTravel
     /// 1 is all the way Back, -1 Forward.
     @State private var amount: CGFloat = 0
 
     var body: some View {
-        SwipeArea(canGoBack: canGoBack, canGoForward: canGoForward, amount: $amount) {
-            if $0 { goBack() } else { goForward() }
+        SwipeArea(canGoBack: travel.canGoBack, canGoForward: travel.canGoForward, amount: $amount) {
+            if $0 { travel.goBack() } else { travel.goForward() }
         }
         .overlay(alignment: amount < 0 ? .trailing : .leading) {
             if amount != 0 {

@@ -57,13 +57,14 @@ struct LyricsButton: View {
     }
 }
 
-/// Shows or hides the Up Next panel (⌥⌘U).
+/// Shows or hides the Up Next panel (⌥⌘U), but not from under Now Playing, which has an Up Next of its own.
 struct UpNextToggle: View {
     @Binding var showsUpNext: Bool
+    @Environment(\.showsNowPlaying) private var showsNowPlaying
 
     var body: some View {
         Toggle("Up Next", systemImage: "list.bullet", isOn: $showsUpNext)
-            .keyboardShortcut("u", modifiers: [.command, .option])
+            .keyboardShortcut(showsNowPlaying?.wrappedValue == true ? nil : .init("u", modifiers: [.command, .option]))
             .help("Up Next (⌥⌘U)")
     }
 }

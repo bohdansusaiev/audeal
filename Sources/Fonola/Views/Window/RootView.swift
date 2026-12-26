@@ -160,6 +160,8 @@ struct RootView: View {
     @State private var searchFocusRequest = 0
     /// ⌘F on another page: Home opens with the cursor in its field.
     @State private var opensToSearch = false
+    /// ⌘F in Now Playing: it closes, and the cursor goes in the field rather than the focus back to the page.
+    @State private var closesToSearch = false
     @AppStorage("playerStyle") private var style = PlayerStyle.standard
     @AppStorage("sidebarWidth") private var savedSidebarWidth = Double(RootView.minSidebarWidth)
     @AppStorage("upNextPanelWidth") private var savedUpNextWidth = 0.0
@@ -214,9 +216,7 @@ struct RootView: View {
                 }
                 .linkDrop(.play, cornerRadius: 16)
                 .overlay {
-                    PageSwipe(canGoBack: !back.isEmpty, canGoForward: !forward.isEmpty,
-                              goBack: { travel(from: &back, to: &forward) },
-                              goForward: { travel(from: &forward, to: &back) })
+                    PageSwipe(travel: pageTravel)
                 }
             .animation(.spring(duration: 0.4, bounce: 0.2), value: selection)
             .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
@@ -318,7 +318,8 @@ struct RootView: View {
         .windowToolbarFullScreenVisibility(.onHover)
         .background { FullScreenReader(isFullScreen: $isFullScreen) }
         .onChange(of: showsNowPlaying) { _, shows in
-            if !shows { pageHasFocus = true }   // back to the page, not the toolbar's first button
+            if !shows, !closesToSearch { pageHasFocus = true }   // back to the page, not the toolbar's first button
+            closesToSearch = false
         }
         .onChange(of: selection) { old, new in
             defer { leaveSearch(from: old, to: new) }
@@ -448,8 +449,9 @@ private extension RootView {
         return isOpenedFromAnother && showsSidebar
     }
 
+    /// Nowhere from Now Playing: the page would change unseen under it.
     private var pageTravel: PageTravel {
-        PageTravel(canGoBack: !back.isEmpty, canGoForward: !forward.isEmpty,
+        PageTravel(canGoBack: !back.isEmpty && !showsNowPlaying, canGoForward: !forward.isEmpty && !showsNowPlaying,
                    goBack: { travel(from: &back, to: &forward) }, goForward: { travel(from: &forward, to: &back) })
     }
 
@@ -462,6 +464,8 @@ private extension RootView {
     /// ⌘F: Home's field, looking where the page it's pressed on is from (Liked Songs, Albums). On Home or
     /// Explore already, the cursor goes in the field there.
     func openSearch(in context: SearchContext) {
+        closesToSearch = showsNowPlaying
+        showsNowPlaying = false
         guard !selection.hasSearchField else { return searchFocusRequest += 1 }
         query = ""
         searchContext = context
@@ -485,7 +489,7 @@ private extension RootView {
 
     /// Back or Forward: the page we leave goes on the other list.
     private func travel(from: inout [Visit], to: inout [Visit]) {
-        guard let page = from.popLast() else { return }
+        guard !showsNowPlaying, let page = from.popLast() else { return }
         to.append(Visit(page: selection, query: submittedQuery, context: searchContext, place: places.current))
         if page.page == .search {
             submittedQuery = page.query
