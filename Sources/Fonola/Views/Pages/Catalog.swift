@@ -192,14 +192,16 @@ struct CardView: View {
         if let track = item.track, track.isVideo {
             let url = URL(string: "https://i.ytimg.com/vi/\(track.videoID)/mqdefault.jpg")
             // Each layer bounded by Color.clear: a filled image draws past its own frame. Both layers share
-            // one download and decode (Covers), the blurred backdrop flattened for 120 Hz scrolling.
+            // one download and decode (Covers), the backdrop blurred once.
             ZStack {
                 Color.clear
-                    .overlay { ArtworkView(url: url, size: .card) }
+                    // 16 pt of blur on a 16:9 picture as high as the card.
+                    .overlay {
+                        SoftArtwork(url: url, size: .card,
+                                    look: SoftLook(blur: 16 / ((size ?? 180) * 1.3 * 16 / 9), brightness: -0.25))
+                    }
                     .scaleEffect(1.3)
-                    .blur(radius: 16)
-                    .brightness(-0.25)
-                    .drawingGroup()
+                    .clipped()
                 Color.clear
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .overlay { ArtworkView(url: url, size: .card) }

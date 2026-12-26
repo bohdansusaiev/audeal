@@ -50,21 +50,23 @@ struct ArtistHero: View {
         .padding(EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24))
         .frame(maxWidth: .infinity, minHeight: 300, alignment: .bottomLeading)
         .heroPicture {
-            Color.clear
-                .overlay { ArtworkView(url: artist.banner.url(atLeast: 1000)) }
-                .scaleEffect(1.2)
-                .blur(radius: 30)
-                .clipped()
-                .saturation(1.3)
-                .brightness(colorScheme == .dark ? -0.3 : 0)
-                // The text on it is dark in the light theme, and a banner is often nearly black.
-                .overlay { if colorScheme == .light { Color.white.opacity(0.72) } }
-                .compositingGroup()   // so that the two fade as one
-                .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0.3), .init(color: .clear, location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                }
-                .drawingGroup()
+            GeometryReader { place in
+                // 30 pt of blur, in steps, so that a window being resized doesn't blur it again for each point.
+                let steps = max(1, (place.size.width * 1.2 / 120).rounded())
+                Color.clear
+                    .overlay {
+                        SoftArtwork(url: artist.banner.url(atLeast: 1000), look: SoftLook(
+                            blur: 30 / (steps * 120), saturation: 1.3, brightness: colorScheme == .dark ? -0.3 : 0,
+                            // The text on it is dark in the light theme, and a banner is often nearly black.
+                            white: colorScheme == .light ? 0.72 : 0))
+                    }
+                    .scaleEffect(1.2)
+                    .clipped()
+                    .mask {
+                        LinearGradient(stops: [.init(color: .black, location: 0.3), .init(color: .clear, location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+            }
         }
     }
 

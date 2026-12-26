@@ -98,10 +98,10 @@ struct DriftingPicture: NSViewRepresentable {
             }
             guard made?.cover !== cover || made?.blur != blur else { return }
             made = (cover, blur)
-            let renderer = ImageRenderer(content: Image(decorative: cover, scale: 1).resizable().scaledToFill()
-                .frame(width: Self.base, height: Self.base).blur(radius: blur).saturation(1.4))
-            renderer.scale = 2
-            picture.contents = renderer.cgImage.map(Covers.asDisplayed)
+            let side = min(cover.width, cover.height)
+            let square = cover.cropping(to: CGRect(x: (cover.width - side) / 2, y: (cover.height - side) / 2,
+                                                   width: side, height: side))
+            picture.contents = SoftLook(blur: blur / Self.base, saturation: 1.4).picture(of: square ?? cover)
         }
 
         /// Each on a slow swing of its own, so it's never twice the same.
