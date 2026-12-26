@@ -15,6 +15,8 @@ extension YTMClient {
     func resolveStream(videoID: String, opus: Bool = false) async throws -> ResolvedStream {
         do {
             return try await anonymousStream(videoID, opus: opus)
+        } catch let error where error is URLError || error is CancellationError {
+            throw error   // no connection, or no longer wanted: the account's player would only take as long again
         } catch {
             if let stream = try await accountStream(videoID) { return stream }
             throw error
