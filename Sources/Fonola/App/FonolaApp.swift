@@ -74,9 +74,14 @@ struct FonolaApp: App {
         URLCache.shared = CoverCache.make()
         let downloads = Downloads()
         _downloads = State(initialValue: downloads)
+        #if DEBUG
+        let hasMediaKeys = !E2E.isOn   // they're for the person's own player
+        #else
+        let hasMediaKeys = true
+        #endif
         let player = Player(resolve: { try await FonolaApp.stream($0, downloads: downloads) },
                             radio: FonolaApp.radio, report: FonolaApp.report, musicEdge: MusicEdges.find,
-                            memory: .standard)
+                            memory: .standard, hasMediaKeys: hasMediaKeys)
         downloads.songChanged = { [weak player] in player?.forgetStream($0) }
         let account = Account()
         player.findStreams(as: account)

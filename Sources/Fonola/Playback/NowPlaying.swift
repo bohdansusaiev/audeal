@@ -10,9 +10,6 @@ extension Player {
     private static var fetchingArtFor: String?
 
     func registerRemoteCommands() {
-        #if DEBUG
-        if E2E.isOn { return }   // they're for the person's own player
-        #endif
         let center = MPRemoteCommandCenter.shared()
         func on(_ command: MPRemoteCommand, _ action: @escaping @MainActor (Player) -> Void) {
             command.addTarget { [weak self] _ in
@@ -41,9 +38,7 @@ extension Player {
     }
 
     func publishNowPlaying(queueChanged: Bool = false) {
-        #if DEBUG
-        if E2E.isOn { return }
-        #endif
+        guard hasMediaKeys else { return }
         let center = MPNowPlayingInfoCenter.default()
         for command in [MPRemoteCommandCenter.shared().skipForwardCommand,
                         MPRemoteCommandCenter.shared().skipBackwardCommand]

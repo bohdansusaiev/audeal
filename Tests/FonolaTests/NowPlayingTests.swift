@@ -105,8 +105,17 @@ extension NowPlayingTests {
         #expect(small[1] == sharp[1])   // the next song's is still the same
     }
 
+    /// The tests' players paused with the film of whoever was at this Mac, and took its place in Control Center.
+    @MainActor @Test func onlyTheAppsPlayerHasTheMediaKeys() {
+        let player = Player(resolve: { _ in throw CancellationError() }), title = UUID().uuidString
+        player.restore(SavedQueue(items: [QueueItem(videoID: "a", title: title, artist: "")], index: 0, position: 0,
+                                  source: nil))
+        #expect(player.nowPlayingQueue == nil)
+        #expect(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String != title)
+    }
+
     @MainActor @Test func queueEditsRepublishWhilePaused() throws {
-        let player = Player(resolve: { _ in throw CancellationError() })
+        let player = Player(resolve: { _ in throw CancellationError() }, hasMediaKeys: true)
         let songs = ["A", "B", "C"].map { QueueItem(videoID: $0, title: $0, artist: "Artist", duration: 120) }
         player.restore(SavedQueue(items: songs, index: 1, position: 42, source: nil))
         let center = MPNowPlayingInfoCenter.default()

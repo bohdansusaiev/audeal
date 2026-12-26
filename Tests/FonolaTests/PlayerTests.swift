@@ -40,6 +40,7 @@ struct PlayerTests {
         keepingDefaults { player.autoplay = true }
         keepingDefaults { player.settings.length = 12 }   // CI's Macs are slow: long enough to come during it
         player.play(["a", "b"].map(song))
+        try await hears("a", player)   // not heard yet, a skip doesn't fade
         try await ready(player)
         player.next()
         fades.withLock { $0 = true }
