@@ -23,6 +23,7 @@ struct SongTable: View {
     @Environment(\.appearsActive) private var appearsActive
     @FocusState private var hasFocus: Bool
     @State private var pointer = RowUnderPointer()
+    @State private var kept = SongRows()
     /// File ▸ Save to Playlist… (⇧⌘S), asked with rows chosen here.
     @State private var savesSelection = false
     /// Save to Playlist, open for `saving`; it points at the first one's place in the table.
@@ -59,13 +60,11 @@ struct SongTable: View {
     }
 
     var body: some View {
-        let albums = Self.showsAlbums(tracks)
+        let kept = kept.showing(tracks, headings: dateHeadings)
+        let rows = kept.rows, lines = kept.lines, albums = kept.showsAlbums
         header(albums: albums)
-        let rows = tracks.enumerated().map { SongRow(index: $0.offset, track: $0.element) }
-        let chosen = rows.filter { selection.contains($0.id) }
+        let chosen = selection.isEmpty ? [] : rows.filter { selection.contains($0.id) }
         let chosenTracks = chosen.map(\.track)
-        // What's on each line down the table: a row, or nil for a date.
-        let lines = rows.flatMap { dateHeadings[$0.track.videoID] == nil ? [$0] : [nil, $0] }
         LazyVStack(spacing: 0) {
             ForEach(rows) { row in
                 if let title = dateHeadings[row.track.videoID] { heading(title) }
@@ -168,7 +167,7 @@ struct SongTable: View {
         let keys = NSEvent.modifierFlags
         let command = keys.contains(.command), shift = keys.contains(.shift)
         hasFocus = true
-        selection.click(row.id, command: command, shift: shift, in: rows.map(\.id))
+        selection.click(row.id, command: command, shift: shift, in: shift ? rows.map(\.id) : [])
         guard !command, !shift else { return }
         if (NSApp.currentEvent?.clickCount ?? 1) < 2 { play(row.track) }
     }

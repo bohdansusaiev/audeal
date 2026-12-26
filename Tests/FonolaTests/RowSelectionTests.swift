@@ -101,4 +101,26 @@ struct RowSelectionTests {
         entry.setVideoID = "e1"
         #expect(SongRow(index: 0, track: entry).id == SongRow(index: 7, track: entry).id, "an entry moved is one row")
     }
+
+    /// A click draws the table again: its rows are the same ones, not made anew. Other songs or dates make new ones.
+    @Test @MainActor func rowsAreKeptUntilTheSongsChange() {
+        func songs(_ ids: [String]) -> [Track] {
+            ids.map { Track(videoID: $0, title: $0, artists: [], album: BrowseLink(name: "Home", browseID: nil),
+                            duration: nil, thumbnails: [], isExplicit: false) }
+        }
+        func place<T>(_ list: [T]) -> UnsafePointer<T>? { list.withUnsafeBufferPointer(\.baseAddress) }
+        let kept = SongRows(), tracks = songs(["a", "b", "a"])
+        kept.showing(tracks, headings: [:])
+        #expect(kept.rows.map(\.id.key) == ["0 a", "1 b", "2 a"])
+        #expect(kept.lines.map { $0?.index } == [0, 1, 2] && kept.showsAlbums)
+        let rows = place(kept.rows), lines = place(kept.lines)
+        kept.showing(tracks, headings: [:])
+        #expect(place(kept.rows) == rows && place(kept.lines) == lines)
+        kept.showing(tracks, headings: ["b": "May"])
+        #expect(kept.lines.map { $0?.index } == [0, nil, 1, 2])
+        kept.showing(songs(["b"]), headings: ["b": "May"])
+        #expect(kept.rows.map(\.id.key) == ["0 b"] && kept.lines.map { $0?.index } == [nil, 0])
+        kept.showing([], headings: ["b": "May"])
+        #expect(kept.rows.isEmpty && kept.lines.isEmpty && !kept.showsAlbums)
+    }
 }
