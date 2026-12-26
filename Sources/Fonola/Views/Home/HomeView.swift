@@ -125,6 +125,7 @@ struct HomeView: View {
             shelves = page.shelves
             continuation = page.continuation
         } catch {
+            guard !Task.isCancelled else { return }   // another chip picked meanwhile: its own feed is on the way
             self.error = error.localizedDescription   // seen only with no shelves up: a kept feed stays
         }
     }

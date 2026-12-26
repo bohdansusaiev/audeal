@@ -66,6 +66,23 @@ extension WindowTests {
             }
         }
     }
+
+    /// The first mood's page, given up on for the second's, isn't Home failing.
+    @Test func aSecondMoodBeforeTheFirstHasLoaded() async throws {
+        try await TestWindow.with(Self.small) { fonola in
+            try await fonola.open("home")
+            FakeYouTube.hold("browse FEmusic_home")
+            defer { FakeYouTube.hold(nil) }
+            for mood in ["Relax", "Party"] {
+                try await fonola.press(mood)
+                let says = try await fonola.elements.outline()
+                #expect(!says.contains { $0.contains("load Home") }, "\(mood)")
+            }
+            FakeYouTube.hold(nil)
+            try await fonola.settle()
+            #expect(try await fonola.pageElements.all.contains { $0.label == "Song mixes" })
+        }
+    }
 }
 
 private extension TestWindow {
