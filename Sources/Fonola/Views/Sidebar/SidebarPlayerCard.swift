@@ -19,7 +19,7 @@ struct SidebarPlayerCard: View {
         VStack(spacing: 4) {
             HStack(spacing: 9) {
                 Button(action: openNowPlaying) {
-                    FlyingCover(cover: cover, cornerRadius: 4)
+                    FlyingCover(cover: cover, cornerRadius: 5)
                 }
                 .frame(width: 44, height: 44)
                 .buttonStyle(.plain)

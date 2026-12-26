@@ -8,6 +8,8 @@ import YTMKit
 struct DownloadsDetailView: View {
     let node: DownloadNode
     let push: (DownloadNode) -> Void
+    /// Its download was removed: back to the level before.
+    let leave: () -> Void
     @Environment(Downloads.self) private var downloads
     @Environment(Player.self) private var player
 
@@ -16,29 +18,16 @@ struct DownloadsDetailView: View {
         VStack(alignment: .leading, spacing: 20) {
             header(page)
             nestedSections(page)
-            tracksSection(page.tracks)
+            tracksSection(page)
         }
+        .onChange(of: page.tracks.isEmpty, initial: true) { _, isEmpty in if isEmpty { leave() } }
     }
 
     private func header(_ page: DownloadsDetail) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(node.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text(page.subtitle).font(.callout).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button("Play", systemImage: "play.fill") { playAll(page.tracks) }
-                .buttonStyle(.prominent)
-                .buttonBorderShape(.capsule)
-                .disabled(page.tracks.isEmpty)
-            Button("Shuffle", systemImage: "shuffle") { shuffleAll(page.tracks) }
-                .buttonStyle(.bordered)
-                .pointingHand()
-                .buttonBorderShape(.capsule)
-                .disabled(page.tracks.isEmpty)
-        }
-        .controlSize(.large)
-        .fontWeight(.semibold)
+        CollectionHeader(kicker: page.kicker, title: node.title, art: page.artworkURL?.artwork(size: 544),
+                         smallArt: page.artworkURL, isRound: page.isArtist, summary: page.subtitle,
+                         tracks: page.tracks, source: node.title, download: page.item,
+                         records: { page.played(starting: $0) })
     }
 
     @ViewBuilder private func nestedSections(_ page: DownloadsDetail) -> some View {
@@ -77,13 +66,15 @@ struct DownloadsDetailView: View {
         }
     }
 
-    private func tracksSection(_ tracks: [Track]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func tracksSection(_ page: DownloadsDetail) -> some View {
+        let tracks = page.tracks
+        return VStack(alignment: .leading, spacing: 6) {
             Text("Songs").font(.title.bold()).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 0) {
                 ForEach(tracks) { track in
                     Button {
-                        TrackActions.play(tracks, from: track, on: player, source: node.title)
+                        TrackActions.play(tracks, from: track, on: player, source: node.title,
+                                          origin: page.item?.card)
                     } label: {
                         TrackRow(track: track)
                     }
@@ -95,17 +86,6 @@ struct DownloadsDetailView: View {
         }
     }
 
-    private func playAll(_ tracks: [Track]) {
-        guard let first = tracks.first else { return }
-        TrackActions.play(tracks, from: first, on: player, source: node.title)
-    }
-
-    private func shuffleAll(_ tracks: [Track]) {
-        guard let start = tracks.indices.randomElement() else { return }
-        player.isShuffled = true
-        player.play(tracks.map(QueueItem.init), startingAt: start, from: node.title,
-                    recording: .track(tracks[start]))
-    }
 }
 
 /// What a level of Downloads shows, worked out of the index in one go.
@@ -113,6 +93,11 @@ struct DownloadsDetail {
     let videoIDs: [String]
     let tracks: [Track]
     let subtitle: String
+    let kicker: String
+    var artworkURL: URL?
+    /// Its row in Downloads; nil for songs put together here, as an artist's.
+    var item: DownloadItem?
+    var isArtist = false
 
     init(_ node: DownloadNode, in index: DownloadIndex) {
         videoIDs = DownloadHierarchy.videoIDs(for: node, in: index)
@@ -120,8 +105,30 @@ struct DownloadsDetail {
         tracks = songs.map(\.track)
         let bytes = songs.compactMap(\.size).reduce(0, +)
         let count = songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs")
-        subtitle = bytes > 0 ? "\(count) · \(bytes.formatted(.byteCount(style: .file)))" : count
+        let size = bytes > 0 ? bytes.formatted(.byteCount(style: .file)) : ""
+        var by = ""
+        switch node {
+        case .playlist(let id, _):
+            kicker = String(localized: "Downloaded playlist")
+            item = index.items.first { $0.id == id && $0.kind == .playlist }
+        case .topSongs(let id, _):
+            kicker = String(localized: "Downloaded top songs")
+            item = index.items.first { $0.id == id && $0.kind == .topSongs }
+        case .artist:
+            kicker = String(localized: "Downloaded artist")
+            isArtist = true
+        case .album(let id, _, let subtitle, let playlistID, let artistID):
+            kicker = String(localized: "Downloaded album")
+            by = subtitle.dotted
+            // Reached through a playlist or an artist, it may be only some of its songs.
+            if playlistID == nil, artistID == nil { item = index.items.first { $0.id == id && $0.kind == .album } }
+        }
+        artworkURL = item?.artworkURL ?? songs.lazy.compactMap(\.artworkURL).first
+        subtitle = [by, count, size].filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// For Recently played: the playlist, or an album's as its song.
+    func played(starting song: Track) -> ShelfItem { item?.card.played(starting: song) ?? .track(song) }
 }
 
 struct DownloadsArtistRow: View {

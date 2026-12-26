@@ -1,7 +1,7 @@
 import SwiftUI
 import YTMKit
 
-/// The song menu's Add to Playlist ("Add 4 Songs to Playlist" for several rows): the account's own playlists,
+/// The song menu's Save to Playlist ("Save 4 Songs to Playlist" for several rows): the account's own playlists,
 /// those used last first (Recent), then New Playlist…. Saved ones and mixes aren't listed: songs can't be
 /// added to them. An add goes the way Save to Playlist's do, so it shows the banner and can be undone.
 struct AddToPlaylistMenu: View {
@@ -11,7 +11,8 @@ struct AddToPlaylistMenu: View {
 
     var body: some View {
         let (recent, rest) = account.saver.recents.split(account.playlists.filter(\.isEditable))
-        let title: LocalizedStringKey = tracks.count == 1 ? "Add to Playlist" : "Add \(tracks.count) Songs to Playlist"
+        let title: LocalizedStringKey = tracks.count == 1 ? "Save to Playlist"
+            : "Save \(tracks.count) Songs to Playlist"
         Menu(title, systemImage: "text.badge.plus") {
             if !recent.isEmpty {
                 Section("Recent") { ForEach(recent, id: \.browseID, content: item) }

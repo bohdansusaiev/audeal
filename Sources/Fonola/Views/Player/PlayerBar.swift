@@ -19,7 +19,7 @@ struct PlayerBar: View {
             HStack(spacing: 14) {
                 HStack(spacing: 10) {
                     Button(action: openNowPlaying) {
-                        FlyingCover(cover: cover, cornerRadius: 4)
+                        FlyingCover(cover: cover, cornerRadius: 5)
                     }
                     .frame(width: 44, height: 44)
                     .buttonStyle(.plain)

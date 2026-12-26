@@ -70,10 +70,10 @@ struct MiniPlayerStrip: View {
         HStack(spacing: 8) {
             ArtworkView(url: player.current?.artworkURL)
                 .frame(width: 44, height: 44)
-                .clipShape(.rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: 5))
                 .modifier(OptionalMatchedGeometry(id: "miniCover", namespace: coverNamespace,
                                                   enabled: !reduceMotion))
-                .contentShape(.rect(cornerRadius: 8))
+                .contentShape(.rect(cornerRadius: 5))
                 .onTapGesture(count: 2) { MainWindow.show(openWindow) }
                 .help("Double-click to open Fonola")
             VStack(alignment: .leading, spacing: 1) {

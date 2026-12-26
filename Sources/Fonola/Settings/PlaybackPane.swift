@@ -9,8 +9,8 @@ struct PlaybackPane: View {
         Form {
             Section("Listening") {
                 Toggle(isOn: $player.autoplay) {
-                    Text("Keep playing similar songs")
-                    Text("When your queue ends, Fonola adds songs like the last one.")
+                    Text("Autoplay")
+                    Text("Keep playing similar songs when the queue ends.")
                 }
                 Toggle(isOn: $player.sound.matchesLoudness) {
                     Text("Even out the volume")

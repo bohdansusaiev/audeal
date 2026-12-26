@@ -144,7 +144,7 @@ struct UpNextRow: View {
             HStack(spacing: 10) {
                 Cover(file: song.cover)
                     .frame(width: 32, height: 32)
-                    .clipShape(.rect(cornerRadius: 6))
+                    .clipShape(.rect(cornerRadius: 5))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(song.title)
                         .font(.system(size: 13, weight: .medium))

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Under the cover in the mini player's tall form: Up Next or the lyrics, picked with a segmented
-/// control. It sits on the cover blurred and darkened, so it draws dark and has no ground of its own.
+/// Under the cover in the mini player's tall form: Up Next or the lyrics, picked with
+/// tabs. It sits on the cover blurred and darkened, so it draws dark and has no ground of its own.
 struct MiniPlayerPanel: View {
     let extras: SongExtras
     let comments: SongComments
@@ -10,15 +10,7 @@ struct MiniPlayerPanel: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Picker("Show", selection: $tab) {
-                Text("Up Next").tag(MiniPlayerPanelTab.upNext)
-                Text("Lyrics").tag(MiniPlayerPanelTab.lyrics)
-                Text("Comments").tag(MiniPlayerPanelTab.comments)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .tint(.white.opacity(0.22))   // the chosen tab a soft chip, not the accent, as in Now Playing
-            .frame(maxWidth: .infinity)
+            CoverTabs(tabs: MiniPlayerPanelTab.allCases, chosen: tab, isSmall: true, title: \.title) { tab = $0 }
             switch tab {
             case .upNext: upNext
             case .lyrics: LyricsPanel(extras: extras, compact: true)

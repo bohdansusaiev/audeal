@@ -1,7 +1,7 @@
 import SwiftUI
 import YTMKit
 
-/// New Playlist: its title, description and who can see it. From a song menu the songs go in it; from ⌘N or the
+/// New Playlist: its name, description and who can see it. From a song menu the songs go in it; from ⌘N or the
 /// sidebar's + it's made empty and opens; from Save Queue as Playlist… it's made with the queue's songs and opens.
 struct NewPlaylistSheet: View {
     let request: NewPlaylistRequest
@@ -21,10 +21,10 @@ struct NewPlaylistSheet: View {
     var body: some View {
         Form {
             Section(request.isQueue ? "Save Queue as Playlist" : "New Playlist") {
-                TextField("Title", text: $title, prompt: Text("Required"))
+                TextField("Name", text: $title, prompt: Text("Required"))
                 TextField("Description", text: $details, axis: .vertical)
                     .lineLimit(2...5)
-                Picker("Privacy", selection: $privacy) {
+                Picker("Who can see it", selection: $privacy) {
                     Text("Private").tag(PlaylistPrivacy.private)
                     Text("Unlisted").tag(PlaylistPrivacy.unlisted)
                     Text("Public").tag(PlaylistPrivacy.public)

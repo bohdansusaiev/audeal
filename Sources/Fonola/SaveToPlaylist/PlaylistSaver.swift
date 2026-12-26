@@ -110,7 +110,7 @@ final class PlaylistSaver {
         revisions[playlist.playlistID, default: 0] += 1
         let change = PlaylistChange(kind: kind, songs: songs, playlist: playlist.title)
         show(change)
-        if change.canUndo { registerUndo(of: .add, songs, playlist, named: String(localized: "Add to Playlist")) }
+        if change.canUndo { registerUndo(of: .add, songs, playlist, named: String(localized: "Save to Playlist")) }
         return playlist
     }
 
@@ -199,7 +199,7 @@ final class PlaylistSaver {
             return
         }
         show(PlaylistChange(kind: edit == .add ? .added : .removed, songs: changed, playlist: playlist.title))
-        let name = edit == .add ? String(localized: "Add to Playlist") : String(localized: "Remove from Playlist")
+        let name = edit == .add ? String(localized: "Save to Playlist") : String(localized: "Remove from Playlist")
         registerUndo(of: edit, changed, playlist, named: name)
     }
 

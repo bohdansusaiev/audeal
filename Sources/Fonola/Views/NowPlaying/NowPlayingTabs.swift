@@ -7,37 +7,16 @@ struct NowPlayingTabs: View {
     @Binding var showsPanel: Bool
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(NowPlayingTab.allCases) { item in
-                let selected = showsPanel && tab == item
-                Button {
-                    withMotion(NowPlayingView.panelMotion) {
-                        if selected {
-                            showsPanel = false
-                        } else {
-                            tab = item
-                            showsPanel = true
-                        }
-                    }
-                } label: {
-                    // As wide chosen as not, or the others would move over each time.
-                    Text(item.title).fontWeight(.semibold).hidden()
-                        .overlay { Text(item.title).fontWeight(selected ? .semibold : .medium).fixedSize() }
-                        .font(.system(size: 13))
-                        .foregroundStyle(selected ? .white : .white.opacity(0.75))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(selected ? .white.opacity(0.22) : .clear, in: .capsule)
-                        .contentShape(.capsule)
+        CoverTabs(tabs: NowPlayingTab.allCases, chosen: showsPanel ? tab : nil, title: \.title) { item in
+            withMotion(NowPlayingView.panelMotion) {
+                if showsPanel, tab == item {
+                    showsPanel = false
+                } else {
+                    tab = item
+                    showsPanel = true
                 }
-                .buttonStyle(.plain)
-                .pointingHand()
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(.white.opacity(0.1), in: .capsule)
-        .geometryGroup()   // they move over for the panel as one: the word clicked went ahead of the others
     }
 }
 

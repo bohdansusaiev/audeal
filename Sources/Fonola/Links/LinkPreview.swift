@@ -14,7 +14,7 @@ struct LinkPreview: View {
             HStack(spacing: 12) {
                 ArtworkView(url: target.item.thumbnails.url(atLeast: 192))
                     .frame(width: target.item.track?.isVideo == true ? 96 : 54, height: 54)
-                    .clipShape(target.item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 6)))
+                    .clipShape(target.item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 5)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: target.item.title).fontWeight(.semibold).lineLimit(1)
                     Text(verbatim: target.kind).font(.callout).foregroundStyle(.secondary).lineLimit(1)

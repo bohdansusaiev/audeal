@@ -10,7 +10,7 @@ struct MenuBarSong: View {
         HStack(spacing: 12) {
             ArtworkView(url: song?.artworkURL?.artwork(size: 112), fallback: song?.artworkURL)
                 .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: 5))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(song?.title ?? "Nothing playing")

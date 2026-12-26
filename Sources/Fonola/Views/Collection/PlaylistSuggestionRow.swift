@@ -32,7 +32,7 @@ struct PlaylistSuggestionRow: View {
             .help("Preview")
             Button(isAdded ? "Remove \(track.title)" : "Add \(track.title)",
                    systemImage: isAdded ? "checkmark" : "plus", action: toggle)
-                .help(isAdded ? "Added" : "Add to Playlist")
+                .help(isAdded ? "Saved" : "Save to Playlist")
                 .contentTransition(.symbolEffect(.replace))
         }
         .lineLimit(1)

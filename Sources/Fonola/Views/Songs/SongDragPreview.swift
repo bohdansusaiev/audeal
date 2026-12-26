@@ -10,7 +10,7 @@ struct SongDragPreview: View {
         HStack(spacing: 10) {
             ArtworkView(url: track.thumbnails.url(atLeast: 64))
                 .frame(width: 32, height: 32)
-                .clipShape(.rect(cornerRadius: 4))
+                .clipShape(.rect(cornerRadius: 5))
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.title).fontWeight(.medium)
                 Text(track.artists.map(\.name).formatted()).font(.callout).foregroundStyle(.secondary)

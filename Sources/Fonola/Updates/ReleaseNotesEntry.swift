@@ -8,7 +8,7 @@ struct ReleaseNotesEntry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("v\(notes.version)").font(.headline)
+                Text(notes.version).font(.headline)
                 if let date = notes.date {
                     Text(date, format: .dateTime.day().month().year()).foregroundStyle(.secondary)
                 }

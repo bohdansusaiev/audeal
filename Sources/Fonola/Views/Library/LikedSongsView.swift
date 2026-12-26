@@ -66,6 +66,10 @@ struct CollectionHeader: View {
     /// The album's artists, in the accent; clicking opens the first one's page.
     var by: [BrowseLink] = []
     let art: URL?
+    /// Shown while `art` loads, or offline, where only a small one was kept.
+    var smallArt: URL?
+    /// An artist's picture is round.
+    var isRound = false
     let summary: String
     let tracks: [Track]
     let source: String
@@ -82,6 +86,8 @@ struct CollectionHeader: View {
     var podcast: ShelfItem?
     /// What the podcast says about itself.
     var about: String?
+    /// What goes into Recently played for a first song, where the page isn't YouTube Music's own.
+    var records: ((Track) -> ShelfItem?)?
     @Environment(Account.self) private var account
     @Environment(Player.self) private var player
     @Environment(Downloads.self) private var downloads
@@ -93,9 +99,9 @@ struct CollectionHeader: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 24) {
-            ArtworkView(url: art, size: .card, keepsLast: true)
+            ArtworkView(url: art, fallback: smallArt, size: .card, keepsLast: true)
                 .frame(width: 188, height: 188)
-                .clipShape(.rect(cornerRadius: 10))
+                .clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 10)))
                 .shadow(color: .black.opacity(0.3), radius: 20, y: 16)
                 .contextMenu { if let origin, own == nil { LibraryMenu(item: origin) } }
             VStack(alignment: .leading, spacing: 4) {
@@ -261,16 +267,17 @@ struct CollectionHeader: View {
         if let continues {
             return TrackActions.play(tracks, from: continues, on: player, source: source, origin: origin)
         }
-        let played = tracks.first.flatMap { origin?.played(starting: $0) }
-        player.play(tracks.map(QueueItem.init), from: source, recording: played)
+        player.play(tracks.map(QueueItem.init), from: source, recording: tracks.first.flatMap(played))
     }
 
     private func shuffleAll() {
         guard let start = tracks.indices.randomElement() else { return }
         player.isShuffled = true
         player.play(tracks.map(QueueItem.init), startingAt: start, from: source,
-                    recording: origin?.played(starting: tracks[start]))
+                    recording: played(starting: tracks[start]))
     }
+
+    private func played(starting song: Track) -> ShelfItem? { records?(song) ?? origin?.played(starting: song) }
 
     private func openArtist() {
         if let id = by.lazy.compactMap(\.browseID).first { page?.wrappedValue = .by(id) }

@@ -20,13 +20,11 @@ struct DownloadsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
-                if !path.isEmpty {
-                    breadcrumbs
-                    if let current = path.last {
-                        DownloadsDetailView(node: current) { path.append($0) }
-                    }
+                if let current = path.last {
+                    breadcrumbs   // the way back; the level's own name is the title
+                    DownloadsDetailView(node: current, push: { path.append($0) }, leave: { _ = path.popLast() })
                 } else {
+                    header
                     controls
                     rootContent
                 }

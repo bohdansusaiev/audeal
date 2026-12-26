@@ -37,21 +37,26 @@ struct NewPlaylistFooter: View {
             }
             .frame(height: 30)
             .accessibilityAddTraits(.isHeader)
-            TextField("Name", text: $title, prompt: Text("Playlist Name"))
+            TextField("Name", text: $title, prompt: Text("Name"))
                 .textFieldStyle(.roundedBorder)
                 .focused($naming)
             HStack(spacing: 8) {
-                Text("Privacy").foregroundStyle(.secondary).accessibilityHidden(true)
-                Picker("Privacy", selection: $privacy) {
+                Text("Who can see it").foregroundStyle(.secondary).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Picker("Who can see it", selection: $privacy) {
                     Label("Private", systemImage: "lock").tag(PlaylistPrivacy.private)
                     Label("Unlisted", systemImage: "link").tag(PlaylistPrivacy.unlisted)
                     Label("Public", systemImage: "globe").tag(PlaylistPrivacy.public)
                 }
                 .labelsHidden()
                 .fixedSize()
+                .tint(.primary)
+            }
+            HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 Button("Cancel", role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
+                    .tint(.primary)
                 Button("Create", action: create)
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.prominent)

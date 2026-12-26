@@ -28,7 +28,6 @@ struct ArtworkInfoSheet: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("liquidGlass") private var liquidGlass = true
     @State private var tab = ArtworkInfoTab.track
-    @State private var queuedNextIDs: [String] = []
 
     var body: some View {
         let closeSize: CGFloat = compact ? 24 : 32
@@ -36,14 +35,7 @@ struct ArtworkInfoSheet: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             HStack {
                 Spacer(minLength: 0)
-                Picker("Details", selection: $tab) {
-                    ForEach(ArtworkInfoTab.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(compact ? .small : .large)
-                .fixedSize()
-                .tint(.white.opacity(0.22))
+                CoverTabs(tabs: ArtworkInfoTab.allCases, chosen: tab, isSmall: compact, title: \.title) { tab = $0 }
                 Spacer(minLength: 0)
             }
             .frame(minHeight: closeSize)
@@ -84,7 +76,6 @@ struct ArtworkInfoSheet: View {
             guard isPresented else { return }
             await loadActiveTab()
         }
-        .onChange(of: player.current?.videoID) { _, _ in queuedNextIDs = [] }
     }
 
     private var panelFill: Color {
@@ -282,14 +273,12 @@ extension ArtworkInfoSheet {
                 let isCurrent = track.videoID == player.current?.videoID
                 let isTop = maxPlays != nil && counts[index] == maxPlays
                 Button {
-                    queueTrackNext(track)
+                    TrackActions.play(page.tracks, from: track, on: player, source: page.title)
                 } label: {
                     HStack(spacing: 8) {
                         Group {
                             if isCurrent {
-                                Image(systemName: "speaker.wave.2.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tint)
+                                EqualizerBars(isPlaying: player.isPlaying)
                             } else {
                                 Text("\(index + 1)")
                                     .font(.caption.monospacedDigit())
@@ -302,6 +291,7 @@ extension ArtworkInfoSheet {
                                 Text(track.title)
                                     .font(.callout)
                                     .fontWeight(isTop || isCurrent ? .semibold : .regular)
+                                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                                     .lineLimit(1)
                                 if isTop {
                                     Image(systemName: "star.fill")
@@ -324,26 +314,14 @@ extension ArtworkInfoSheet {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(
-                        isTop ? AnyShapeStyle(.primary.opacity(0.08)) : AnyShapeStyle(.clear),
-                        in: .rect(cornerRadius: 8)
-                    )
-                    .contentShape(.rect(cornerRadius: 8))
+                    .contentShape(.rect)
+                    .modifier(RowHighlight(isPlaying: isCurrent, cornerRadius: 7))
                 }
-                .buttonStyle(RowButtonStyle(isSelected: isCurrent))
+                .buttonStyle(.plain)
+                .pointingHand()
                 .contextMenu { SongMenu(track: track) }
             }
         }
-    }
-
-    /// Queues clicked album tracks right after the current song, in the order clicked: after the run of
-    /// ones queued here that's still there (read from the queue, so removed ones don't count), once each.
-    private func queueTrackNext(_ track: Track) {
-        let after = (player.index ?? -1) + 1
-        let run = player.queue[after...].prefix { queuedNextIDs.contains($0.videoID) }
-        guard !run.contains(where: { $0.videoID == track.videoID }) else { return }
-        queuedNextIDs.append(track.videoID)
-        player.insert(QueueItem(track), at: after + run.count)
     }
 
     private static func parsePlayCount(_ raw: String?) -> Double? {
