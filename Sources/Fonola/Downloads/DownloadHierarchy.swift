@@ -72,6 +72,21 @@ enum DownloadNode: Identifiable, Hashable, Sendable {
     }
 }
 
+/// The list a page made last, until what it's made from changes: sorting thousands of songs by title takes a while,
+/// and a page is drawn anew for much else.
+@MainActor final class KeptList<Element> {
+    private var from: (index: DownloadIndex, sort: DownloadSort)?
+    private var list: [Element] = []
+
+    func list(of index: DownloadIndex, by sort: DownloadSort,
+              _ make: (DownloadIndex, DownloadSort) -> [Element]) -> [Element] {
+        if let from, from.sort == sort, from.index == index { return list }
+        list = make(index, sort)
+        from = (index, sort)
+        return list
+    }
+}
+
 /// Pure grouping, filtering, sorting, and hierarchical scoping over `DownloadIndex`.
 enum DownloadHierarchy {
     static func totalSongCount(in index: DownloadIndex) -> Int {

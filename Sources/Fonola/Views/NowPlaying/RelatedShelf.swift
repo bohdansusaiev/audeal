@@ -7,7 +7,6 @@ struct RelatedShelf: View {
     @Environment(Player.self) private var player
 
     var body: some View {
-        let tracks = shelf.items.compactMap(\.track)
         VStack(alignment: .leading, spacing: 10) {
             if let title = shelf.title {
                 Text(title).font(.headline)
@@ -20,7 +19,7 @@ struct RelatedShelf: View {
                             Button { play(track) } label: { CardView(item: item) }
                                 .buttonStyle(.plain)
                                 .pointingHand()
-                                .modifier(TrackActions(tracks: tracks, start: track))
+                                .modifier(TrackActions(start: track))
                         } else {
                             PageLink(item: item) { CardView(item: item) }
                         }

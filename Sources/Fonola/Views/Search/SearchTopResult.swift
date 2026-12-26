@@ -20,7 +20,7 @@ struct SearchTopResult: View {
                 }
                 .buttonStyle(.plain)
                 .pointingHand()
-                .modifier(TrackActions(tracks: [track], start: track))
+                .modifier(TrackActions(start: track))
             } else if let top {
                 PageLink(item: top) { CardView(item: top, size: 180).modifier(SubscribedBadge(item: top)) }
             } else {

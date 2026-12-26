@@ -26,6 +26,27 @@ extension WindowTests {
         }
     }
 
+    /// Each row of a downloaded playlist made the list of its songs again: the longer it was, the longer each took.
+    @Test func aLongDownloadedPlaylistOpensLikeAShortOne() async throws {
+        func opening(_ count: Int) async throws -> Double {
+            var cost = Double.infinity
+            try await TestWindow.with(Self.library(of: 3)) { fonola in
+                try await fonola.hasDownloaded((1...count).map { "Song \($0)" }, playlist: "Long")
+                for _ in 1...3 {
+                    try await fonola.open("home")
+                    try await fonola.open("downloads")
+                    let before = TestWindow.cpuSeconds()
+                    try await fonola.press("Long")
+                    cost = min(cost, TestWindow.cpuSeconds() - before)
+                }
+            }
+            return cost
+        }
+        let short = try await opening(60), long = try await opening(9000)
+        #expect(long < short * 3, "\(Int(long * 1000)) ms with 9000 songs, \(Int(short * 1000)) with 60")
+        print("COST", short, long)
+    }
+
     /// The main thread's work to open each page, the better of two.
     private func opening(_ library: FakeYouTube.Library) async throws -> [String: Double] {
         var costs: [String: Double] = [:]

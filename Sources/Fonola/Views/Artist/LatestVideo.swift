@@ -20,7 +20,7 @@ struct LatestVideo: View {
                 Button(action: { play(video) }) { picture(video) }
                 .buttonStyle(.plain)
                 .pointingHand()
-                .modifier(TrackActions(tracks: videos, start: video))
+                .modifier(TrackActions(start: video))
                 .onHover { hovering = $0 }
             }
         }

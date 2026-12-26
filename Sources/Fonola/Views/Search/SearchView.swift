@@ -255,7 +255,7 @@ struct SearchView: View {
                             TrackRow(track: track)
                         }
                         .buttonStyle(.plain)
-                        .modifier(TrackActions(tracks: tracks, start: track))
+                        .modifier(TrackActions(start: track))
                         Divider()
                     }
                 }

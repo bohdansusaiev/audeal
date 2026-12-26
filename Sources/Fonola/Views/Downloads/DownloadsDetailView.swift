@@ -11,61 +11,40 @@ struct DownloadsDetailView: View {
     @Environment(Downloads.self) private var downloads
     @Environment(Player.self) private var player
 
-    private var scopedVideoIDs: [String] {
-        DownloadHierarchy.videoIDs(for: node, in: downloads.index)
-    }
-
-    private var songs: [DownloadedSong] {
-        DownloadHierarchy.songs(in: downloads.index, videoIDs: scopedVideoIDs, sort: .recent)
-    }
-
-    private var tracks: [Track] {
-        songs.map(\.track)
-    }
-
-    private var totalBytes: Int64 {
-        songs.compactMap(\.size).reduce(0, +)
-    }
-
-    private var subtitle: String {
-        let count = songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs")
-        guard totalBytes > 0 else { return count }
-        return "\(count) · \(totalBytes.formatted(.byteCount(style: .file)))"
-    }
-
     var body: some View {
+        let page = DownloadsDetail(node, in: downloads.index)   // once: every row goes by its songs
         VStack(alignment: .leading, spacing: 20) {
-            header
-            nestedSections
-            tracksSection
+            header(page)
+            nestedSections(page)
+            tracksSection(page.tracks)
         }
     }
 
-    private var header: some View {
+    private func header(_ page: DownloadsDetail) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(node.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text(subtitle).font(.callout).foregroundStyle(.secondary)
+                Text(page.subtitle).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Play", systemImage: "play.fill", action: playAll)
+            Button("Play", systemImage: "play.fill") { playAll(page.tracks) }
                 .buttonStyle(.prominent)
                 .buttonBorderShape(.capsule)
-                .disabled(tracks.isEmpty)
-            Button("Shuffle", systemImage: "shuffle", action: shuffleAll)
+                .disabled(page.tracks.isEmpty)
+            Button("Shuffle", systemImage: "shuffle") { shuffleAll(page.tracks) }
                 .buttonStyle(.bordered)
                 .pointingHand()
                 .buttonBorderShape(.capsule)
-                .disabled(tracks.isEmpty)
+                .disabled(page.tracks.isEmpty)
         }
         .controlSize(.large)
         .fontWeight(.semibold)
     }
 
-    @ViewBuilder private var nestedSections: some View {
+    @ViewBuilder private func nestedSections(_ page: DownloadsDetail) -> some View {
         switch node {
         case .playlist(let playlistID, _):
-            let artists = DownloadHierarchy.artists(in: downloads.index, within: scopedVideoIDs, sort: .title)
+            let artists = DownloadHierarchy.artists(in: downloads.index, within: page.videoIDs, sort: .title)
             if artists.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Artists").font(.title.bold()).accessibilityAddTraits(.isHeader)
@@ -79,7 +58,7 @@ struct DownloadsDetailView: View {
                 }
             }
         case .artist(let artistID, _, let playlistID):
-            let albums = DownloadHierarchy.albums(in: downloads.index, within: scopedVideoIDs, sort: .title)
+            let albums = DownloadHierarchy.albums(in: downloads.index, within: page.videoIDs, sort: .title)
             if !albums.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Albums").font(.title.bold()).accessibilityAddTraits(.isHeader)
@@ -98,7 +77,7 @@ struct DownloadsDetailView: View {
         }
     }
 
-    private var tracksSection: some View {
+    private func tracksSection(_ tracks: [Track]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Songs").font(.title.bold()).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 0) {
@@ -109,23 +88,39 @@ struct DownloadsDetailView: View {
                         TrackRow(track: track)
                     }
                     .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .modifier(TrackActions(start: track))
                     Divider()
                 }
             }
         }
     }
 
-    private func playAll() {
+    private func playAll(_ tracks: [Track]) {
         guard let first = tracks.first else { return }
         TrackActions.play(tracks, from: first, on: player, source: node.title)
     }
 
-    private func shuffleAll() {
+    private func shuffleAll(_ tracks: [Track]) {
         guard let start = tracks.indices.randomElement() else { return }
         player.isShuffled = true
         player.play(tracks.map(QueueItem.init), startingAt: start, from: node.title,
                     recording: .track(tracks[start]))
+    }
+}
+
+/// What a level of Downloads shows, worked out of the index in one go.
+struct DownloadsDetail {
+    let videoIDs: [String]
+    let tracks: [Track]
+    let subtitle: String
+
+    init(_ node: DownloadNode, in index: DownloadIndex) {
+        videoIDs = DownloadHierarchy.videoIDs(for: node, in: index)
+        let songs = DownloadHierarchy.songs(in: index, videoIDs: videoIDs, sort: .recent)
+        tracks = songs.map(\.track)
+        let bytes = songs.compactMap(\.size).reduce(0, +)
+        let count = songs.count == 1 ? String(localized: "1 song") : String(localized: "\(songs.count) songs")
+        subtitle = bytes > 0 ? "\(count) · \(bytes.formatted(.byteCount(style: .file)))" : count
     }
 }
 

@@ -178,14 +178,18 @@ import Testing
         try await settle()
     }
 
-    /// Songs downloaded earlier, read as at launch. Once a window.
-    func hasDownloaded(_ titles: [String]) async throws {
+    /// Songs downloaded earlier, read as at launch; in one playlist, if it's named. Once a window.
+    func hasDownloaded(_ titles: [String], playlist: String? = nil) async throws {
         var index = DownloadIndex()
         for title in titles {
             let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).m4a")
             try Data("song".utf8).write(to: file)
             index.songs[title] = DownloadedSong(videoID: title, title: title, artist: "Artist", file: file, size: 4)
+            guard playlist == nil else { continue }
             index.items.append(DownloadItem(id: title, kind: .song, title: title, subtitle: "Artist", videoIDs: [title]))
+        }
+        if let playlist {
+            index.items = [DownloadItem(id: "VL" + playlist, kind: .playlist, title: playlist, subtitle: "", videoIDs: titles)]
         }
         try JSONEncoder().encode(index).write(to: downloadsFile)
         await downloads.load()

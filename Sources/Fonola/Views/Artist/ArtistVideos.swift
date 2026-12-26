@@ -92,7 +92,7 @@ struct ArtistVideos: View {
         }
         .buttonStyle(.plain)
         .pointingHand()
-        .modifier(TrackActions(tracks: videos, start: video))
+        .modifier(TrackActions(start: video))
     }
 
     private func seeAll() {

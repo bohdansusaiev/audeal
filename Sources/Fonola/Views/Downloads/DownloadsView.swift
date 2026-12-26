@@ -11,6 +11,11 @@ struct DownloadsView: View {
     @State private var sort: DownloadSort = .recent
     @State private var path: [DownloadNode] = []
     @State private var confirmsRemoval = false
+    @State private var items = KeptList<DownloadItem>()
+    @State private var tracks = KeptList<Track>()
+    @State private var albums = KeptList<DownloadedAlbumGroup>()
+    @State private var artists = KeptList<DownloadedArtistGroup>()
+    @State private var playlists = KeptList<DownloadItem>()
 
     var body: some View {
         ScrollView {
@@ -141,15 +146,16 @@ struct DownloadsView: View {
     @ViewBuilder private var rootContent: some View {
         switch filter {
         case .all:
-            let items = DownloadHierarchy.items(in: downloads.index, sort: sort)
+            let items = items.list(of: downloads.index, by: sort) { DownloadHierarchy.items(in: $0, sort: $1) }
             LazyVStack(spacing: 0) {
                 ForEach(items) { item in
                     DownloadRow(item: item, onOpen: openAction(for: item))
                 }
             }
         case .songs:
-            let songs = DownloadHierarchy.songs(in: downloads.index, sort: sort)
-            let tracks = songs.map(\.track)
+            let tracks = tracks.list(of: downloads.index, by: sort) {
+                DownloadHierarchy.songs(in: $0, sort: $1).map(\.track)
+            }
             LazyVStack(spacing: 0) {
                 ForEach(tracks) { track in
                     Button {
@@ -158,12 +164,12 @@ struct DownloadsView: View {
                         TrackRow(track: track)
                     }
                     .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .modifier(TrackActions(start: track))
                     Divider()
                 }
             }
         case .albums:
-            let albums = DownloadHierarchy.albums(in: downloads.index, sort: sort)
+            let albums = albums.list(of: downloads.index, by: sort) { DownloadHierarchy.albums(in: $0, sort: $1) }
             LazyVStack(spacing: 0) {
                 ForEach(albums) { album in
                     DownloadsAlbumRow(album: album) {
@@ -173,7 +179,7 @@ struct DownloadsView: View {
                 }
             }
         case .artists:
-            let artists = DownloadHierarchy.artists(in: downloads.index, sort: sort)
+            let artists = artists.list(of: downloads.index, by: sort) { DownloadHierarchy.artists(in: $0, sort: $1) }
             LazyVStack(spacing: 0) {
                 ForEach(artists) { artist in
                     DownloadsArtistRow(artist: artist) {
@@ -182,7 +188,9 @@ struct DownloadsView: View {
                 }
             }
         case .playlists:
-            let playlists = DownloadHierarchy.items(in: downloads.index, kind: .playlist, sort: sort)
+            let playlists = playlists.list(of: downloads.index, by: sort) {
+                DownloadHierarchy.items(in: $0, kind: .playlist, sort: $1)
+            }
             LazyVStack(spacing: 0) {
                 ForEach(playlists) { item in
                     DownloadRow(item: item, onOpen: openAction(for: item))

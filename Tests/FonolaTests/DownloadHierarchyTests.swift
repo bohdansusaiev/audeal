@@ -69,6 +69,25 @@ struct DownloadHierarchyTests {
         #expect(DownloadHierarchy.videoIDs(for: rootArtist, in: index) == ["s1", "s2", "s3"])
     }
 
+    /// The page sorted every song anew each time it was drawn.
+    @MainActor @Test func aListIsSortedAgainOnlyWhenItChanges() {
+        var index = sampleIndex(), sorted = 0
+        let kept = KeptList<DownloadItem>()
+        func list(_ sort: DownloadSort) -> [String] {
+            kept.list(of: index, by: sort) {
+                sorted += 1
+                return DownloadHierarchy.items(in: $0, sort: $1)
+            }.map(\.title)
+        }
+        #expect(list(.title) == ["Awake", "Dive", "Dope"])
+        #expect(list(.title) == ["Awake", "Dive", "Dope"])
+        #expect(sorted == 1)
+        #expect(list(.recent) == ["Dope", "Dive", "Awake"])
+        index.items.removeFirst()
+        #expect(list(.recent) == ["Dive", "Awake"])
+        #expect(sorted == 3)
+    }
+
     @Test func legacySongsWithoutAlbumIDDoNotDuplicateExplicitAlbum() {
         let file = URL(filePath: "/tmp/donut.m4a")
         var index = DownloadIndex()

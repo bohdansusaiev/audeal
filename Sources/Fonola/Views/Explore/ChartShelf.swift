@@ -37,7 +37,7 @@ struct ChartShelf: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .modifier(TrackActions(start: track))
                     .geometryGroup()   // as SongTableRow: a list in the page's own lazy stack
                 }
             }

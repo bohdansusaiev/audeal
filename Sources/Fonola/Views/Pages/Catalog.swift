@@ -122,9 +122,8 @@ struct PageLink<Label: View>: View {
     }
 }
 
-/// Plays `tracks` from `start`, and puts the song menu on right-click; `start` drags, onto a playlist.
+/// Puts the song menu on right-click; `start` drags, onto a playlist. Its functions play songs from a click.
 struct TrackActions: ViewModifier {
-    let tracks: [Track]
     let start: Track
 
     func body(content: Content) -> some View {
@@ -461,7 +460,7 @@ struct ShelfView: View {
                         TrackRow(track: track)
                     }
                     .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .modifier(TrackActions(start: track))
                     .containerRelativeFrame(.horizontal, count: 3, spacing: 16)
                 }
             }
@@ -493,7 +492,7 @@ struct ShelfView: View {
                         }
                         .buttonStyle(.plain)
                         .pointingHand()
-                        .modifier(TrackActions(tracks: tracks, start: track))
+                        .modifier(TrackActions(start: track))
                     } else {
                         PageLink(item: item) { CardView(item: item) }
                     }

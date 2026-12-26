@@ -62,7 +62,7 @@ struct ArtistTopSongs: View {
             ForEach(tracks) { track in
                 Button { play(track) } label: { ArtistSongRow(track: track) }
                     .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .modifier(TrackActions(start: track))
             }
         }
         .frame(maxWidth: .infinity)
