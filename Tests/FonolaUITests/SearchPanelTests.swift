@@ -76,10 +76,13 @@ extension WindowTests {
                 let frame = try await fonola.elements.control(name).frame
                 return NSPoint(x: frame.midX - window.minX, y: frame.midY - window.minY)
             }
-            let account = try await middle("Account"), like = try await middle("Shuffle")
+            let account = try await middle("Account")
+            // In a small bar, as on a small screen, there's no Shuffle.
+            let hasShuffle = try await fonola.elements.all.contains { $0.label == "Shuffle" }
+            let button = try await middle(hasShuffle ? "Shuffle" : "Previous")
             let places = [("the sidebar, under its rows", NSPoint(x: account.x, y: account.y + 60)),
                           ("the sidebar, above its rows", NSPoint(x: 160, y: window.height - 5)),
-                          ("the player, between its buttons", NSPoint(x: like.x - 40, y: like.y))]
+                          ("the player, between its buttons", NSPoint(x: button.x - (hasShuffle ? 40 : 24), y: button.y))]
             for (name, place) in places {
                 try await fonola.type("song")
                 #expect(try await isSearching(fonola), "\(name): it opened")

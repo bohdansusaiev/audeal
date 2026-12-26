@@ -259,6 +259,11 @@ struct RootView: View {
                                         edge: .trailing)
                     }
                     .padding(WindowChrome.sidebarInset)
+                    .background(alignment: .top) {   // over a floating sidebar too, the window's top moves it
+                        if WindowChrome.sidebarFloats {
+                            Color.clear.frame(height: WindowChrome.sidebarInset).titleBarArea()
+                        }
+                    }
                     // Full screen: the window buttons land in its top row.
                     .followsMenuBar(WindowChrome.sidebarFloats ? reveal : nil)
                     .zIndex(1)   // over the page while the cover flies back into its player card

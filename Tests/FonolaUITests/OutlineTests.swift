@@ -103,6 +103,8 @@ extension WindowTests {
             return
         }
         let before = (try? String(contentsOf: file, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+        // Before macOS 27 some of it is told in another order, the timeline before the buttons: only what's there counts.
+        if #unavailable(macOS 27), lines.sorted() == before.sorted() { return }
         let changes = lines.difference(from: before).map { change in
             switch change {
             case .remove(let line, let text, _): "- \(line + 1): \(text)"
