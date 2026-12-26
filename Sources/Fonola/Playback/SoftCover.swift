@@ -44,6 +44,9 @@ struct SoftLook: Hashable {
         return context.makeImage().map(Covers.asDisplayed)
     }
 
+    /// The same, off the main thread.
+    @concurrent static func make(_ look: SoftLook, _ cover: CGImage) async -> CGImage? { look.picture(of: cover) }
+
     /// As SwiftUI's `saturation`, then `brightness`, then white over it.
     private func colour(_ from: inout vImage_Buffer, _ to: inout vImage_Buffer) {
         let luma = [0.2126, 0.7152, 0.0722], one = 4096.0, shows = 1 - white
@@ -95,14 +98,10 @@ struct SoftArtwork: View {
             guard let wanted else { return made = nil }
             if let ready = Self.cache.object(forKey: Key(wanted)) { return made = ready }
             guard let cover = await Covers.image(for: wanted.url, wanted.size),
-                  let picture = await Self.make(wanted.look, cover) else { return }
+                  let picture = await SoftLook.make(wanted.look, cover) else { return }
             Self.cache.setObject(picture, forKey: Key(wanted))
             if !Task.isCancelled { made = picture }
         }
         .accessibilityHidden(true)
-    }
-
-    @concurrent nonisolated private static func make(_ look: SoftLook, _ cover: CGImage) async -> CGImage? {
-        look.picture(of: cover)
     }
 }

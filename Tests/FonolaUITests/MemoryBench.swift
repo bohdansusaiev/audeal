@@ -99,6 +99,17 @@ extension WindowTests {
             drifting.layoutSubtreeIfNeeded()
             try await fonola.settle()
             #expect(nowPlaying.stop().graphics < 30)
+            // A song, and with it the window's wash of its cover.
+            try await fonola.open("liked")
+            while Memory.now.graphics > 10, Date.now < limit { try await Task.sleep(for: .milliseconds(200)) }
+            var song = QueueItem(videoID: "song", title: "Song", artist: "Artist")
+            song.artworkURL = URL(string: "https://lh3.googleusercontent.com/wash")
+            let playing = Memory.Watch()
+            fonola.player.restore(SavedQueue(items: [song], index: 0, position: 0, source: nil))
+            try await Task.sleep(for: .seconds(1))   // its own fade
+            let most = playing.stop()
+            print("MEM wash \(most.words)")
+            #expect(most.graphics < 30, "\(most.words)")
         }
     }
 

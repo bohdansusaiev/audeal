@@ -44,13 +44,10 @@ struct MiniPlayerView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .background {
                         if form == .coverWithPanel {
-                            let scale = max(1, max(width, geo.size.height) / 120)
-                            ArtworkView(url: player.current?.artworkURL)
-                                .frame(width: width / scale, height: geo.size.height / scale)
-                                .blur(radius: reduceTransparency ? 0 : 40 / scale)
-                                .saturation(1.4)
-                                .drawingGroup()
-                                .scaleEffect(scale)
+                            // 40 pt of blur, in steps, so that resizing doesn't blur it again for each point.
+                            let steps = max(1, (max(width, geo.size.height) / 120).rounded())
+                            SoftArtwork(url: player.current?.artworkURL,
+                                        look: SoftLook(blur: 40 / (steps * 120), saturation: 1.4))
                                 .frame(width: width, height: geo.size.height)
                                 .overlay(.black.opacity(reduceTransparency ? 0.85 : 0.5))
                                 .scaleEffect(1.4)
