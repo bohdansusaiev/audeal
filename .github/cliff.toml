@@ -43,6 +43,12 @@ commit_parsers = [
   # Steps on the way to 0.0.24's Dock icon for a playing song; the lines that stay say what shipped.
   { message = "^feat: the Dock icon shows moving bars while a song plays", skip = true },
   { message = "^feat: the play badge is the default Dock icon for a playing song", skip = true },
+  # Steps on the way to 1.0's icon and search; the lines that stay say what shipped.
+  { message = "^feat: A new app icon, three glass notes", skip = true },
+  { message = "^feat: Search and Explore are one", skip = true },
+  { message = "^feat: Search's field is as wide as the page", skip = true },
+  { message = "^fix: The search field ends at Up Next", skip = true },
+  { message = "^fix: Fonola quits with", skip = true },
   { message = "^feat", group = "<!-- 0 -->Features" },
   { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
   { message = "^perf", group = "<!-- 2 -->Performance" },
