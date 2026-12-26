@@ -77,7 +77,8 @@ final class Player {
             }
         }
     }
-    /// Shuffle reorders what's after the current song; turning it off puts the original order back.
+    /// Shuffle reorders what's after the current song, or, as something new plays, all its other songs; turning it off
+    /// puts the original order back.
     var isShuffled = false { didSet { if isShuffled != oldValue { reshuffle() } } }
     var volume: Float = 1 { didSet { applyGains() } }
     /// Similar music when the queue ends: near its end, songs like its last one join it.
@@ -182,10 +183,16 @@ extension Player {
         if let played { recent.add(played) }
         forgetTopUp()
         self.source = source
-        queue = items
         unshuffled = items
-        start(index, at: seconds)
-        if isShuffled { reshuffle() }
+        guard isShuffled else {
+            queue = items
+            return start(index, at: seconds)
+        }
+        // The song asked for, then all the others: none is before it, where it would never be reached.
+        var others = items
+        let first = others.remove(at: index)
+        queue = [first] + others.shuffled()
+        start(0, at: seconds)
     }
 
     /// Up Next drag-to-reorder. The playing song stays playing wherever it lands.

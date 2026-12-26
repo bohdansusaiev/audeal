@@ -209,6 +209,20 @@ struct PlayerTests {
         #expect(player.lastError == nil)
     }
 
+    /// With Shuffle on, the songs before the one a playlist started with were never played. Off again, the playlist's
+    /// own order is back, the song that plays where it belongs.
+    @Test func shufflePlaysEverySongOfAPlaylist() async throws {
+        let player = Player(resolve: { _ in throw CancellationError() })
+        let items = (0..<30).map { song("\($0)") }
+        player.isShuffled = true
+        player.play(items, startingAt: 20)
+        #expect(player.index == 0 && player.current?.id == items[20].id)
+        #expect(Set(player.queue.map(\.id)) == Set(items.map(\.id)) && player.queue.count == 30)
+        #expect(player.queue.dropFirst().map(\.id) != items.filter { $0.id != items[20].id }.map(\.id), "in another order")
+        player.isShuffled = false
+        #expect(player.queue.map(\.id) == items.map(\.id) && player.index == 20)
+    }
+
     /// "Couldn't start … Radio" stayed up in place of the artist, for every song that followed.
     @Test func anErrorGoesWithItsSong() async throws {
         let player = try await makePlayer(["a": 1, "b": 8], radio: { _ in throw YTMError.unplayable("offline") })
