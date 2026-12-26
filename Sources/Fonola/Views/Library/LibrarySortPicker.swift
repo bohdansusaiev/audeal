@@ -8,14 +8,7 @@ struct LibrarySortPicker<Sort: Hashable>: View {
     @Binding var selection: Sort?
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text("Sort by")
-                .fixedSize()
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)   // the picker's own label says it
-            PopUpMenu(label: String(localized: "Sort by"), choices: sorts.map { $0[keyPath: title] },
-                      picked: selection.flatMap(sorts.firstIndex)) { selection = sorts[$0] }
-            .fixedSize()
-        }
+        PageMenu(title: "Sort by", choices: sorts.map { $0[keyPath: title] },
+                 picked: selection.flatMap(sorts.firstIndex)) { selection = sorts[$0] }
     }
 }

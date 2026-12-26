@@ -11,7 +11,7 @@ struct ArtistLinkMenu: View {
                 ShareMenuItem(item: link)
                 Button("Copy Link", systemImage: "link", action: copyLink)
             } label: {
-                Label("More", systemImage: "ellipsis")
+                MoreLabel()
             }
             .menuStyle(.button)
             .buttonBorderShape(.circle)

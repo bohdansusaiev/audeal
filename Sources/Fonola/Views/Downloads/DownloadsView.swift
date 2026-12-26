@@ -88,28 +88,34 @@ struct DownloadsView: View {
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Filter", selection: $filter) {
-                ForEach(DownloadFilter.allCases, id: \.self) { Text($0.label).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                filters
+                Spacer(minLength: 12)
+                arranging
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-
-            HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {   // beside Up Next, in a small window
+                HStack(spacing: 8) { filters }
                 HStack(spacing: 8) {
-                    Text("Sort by")
-                        .fixedSize()
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    PopUpMenu(label: String(localized: "Sort by"), choices: DownloadSort.allCases.map(\.label),
-                              picked: DownloadSort.allCases.firstIndex(of: sort)) { sort = DownloadSort.allCases[$0] }
-                        .fixedSize()
+                    Spacer(minLength: 0)
+                    arranging
                 }
-                Spacer()
-                overflowMenu
             }
         }
+    }
+
+    private var filters: some View {
+        ForEach(DownloadFilter.allCases, id: \.self) { kind in
+            Toggle(kind.label, isOn: Binding { filter == kind } set: { _ in filter = kind })
+                .toggleStyle(ChipStyle())
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder private var arranging: some View {
+        PageMenu(title: "Sort by", choices: DownloadSort.allCases.map(\.label),
+                 picked: DownloadSort.allCases.firstIndex(of: sort)) { sort = DownloadSort.allCases[$0] }
+        overflowMenu
     }
 
     private var overflowMenu: some View {
@@ -121,7 +127,7 @@ struct DownloadsView: View {
             }
             .disabled(downloads.index.items.isEmpty && downloads.index.songs.isEmpty)
         } label: {
-            Label("More", systemImage: "ellipsis")
+            MoreLabel()
         }
         .menuStyle(.button)
         .buttonStyle(.bordered)
@@ -129,7 +135,7 @@ struct DownloadsView: View {
         .buttonBorderShape(.circle)
         .menuIndicator(.hidden)
         .labelStyle(.iconOnly)
-        .controlSize(.small)
+        .tint(.primary)
     }
 
     @ViewBuilder private var rootContent: some View {

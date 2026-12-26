@@ -22,9 +22,9 @@ struct HistoryView: View {
                         }
                     } header: {
                         Text(section.title)
-                            .font(.title3.bold())
+                            .font(.title.bold())
                             .padding(.top, 14)
-                            .padding(.bottom, 2)
+                            .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                     }
                 }

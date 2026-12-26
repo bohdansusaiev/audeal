@@ -184,7 +184,7 @@ struct DownloadsAlbumRow: View {
                     Text(album.title).fontWeight(.medium)
                     let count = album.videoIDs.count
                     let songs = count == 1 ? "1 song" : "\(count) songs"
-                    Text([album.subtitle, songs].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([album.subtitle.dotted, songs].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

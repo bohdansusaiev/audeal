@@ -195,11 +195,7 @@ struct CollectionHeader: View {
                     }
                 }
             } label: {
-                Label {
-                    Text("More")
-                } icon: {   // the circle goes by the icon's height, and three dots have next to none
-                    Image(systemName: "pencil").hidden().overlay { Image(systemName: "ellipsis") }
-                }
+                MoreLabel()
             }
             .menuStyle(.button)
             .buttonStyle(.bordered)
@@ -213,11 +209,8 @@ struct CollectionHeader: View {
             }
             Spacer()
             viewMenu
-                .pickerStyle(.menu)
-                .fixedSize()
                 .controlSize(.regular)
                 .fontWeight(.regular)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -252,17 +245,14 @@ struct CollectionHeader: View {
     /// At the row's end: how the songs are ordered or grouped.
     @ViewBuilder private var viewMenu: some View {
         if let own, !own.sorts.isEmpty {
-            Picker("Sort", selection: Bindable(own).sortChoice) {
-                ForEach(own.sorts, id: \.self) { Text($0.title).tag(PlaylistSongs.SortChoice.server($0)) }
-                Text("Most liked").tag(PlaylistSongs.SortChoice.mostLiked)
-            }
+            let choices = own.sorts.map(PlaylistSongs.SortChoice.server) + [.mostLiked]
+            PageMenu(title: "Sort by", choices: own.sorts.map(\.title) + [String(localized: "Most liked")],
+                     picked: choices.firstIndex(of: own.sortChoice)) { own.sortChoice = choices[$0] }
             .disabled(own.isSorting || !own.canShape)
             .help("Top voted goes by votes in this playlist, Most liked by likes on YouTube.")
         } else if let groupsByDate {
-            Picker("Group", selection: groupsByDate) {
-                Text("None").tag(false)
-                Text("Date").tag(true)
-            }
+            PageMenu(title: "Group by", choices: [String(localized: "None"), String(localized: "Date")],
+                     picked: groupsByDate.wrappedValue ? 1 : 0) { groupsByDate.wrappedValue = $0 == 1 }
             .help("Date is when Fonola first saw the song in your library.")
         }
     }

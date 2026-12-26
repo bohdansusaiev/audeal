@@ -99,8 +99,8 @@ struct LibraryView: View {
                     ForEach(groups) { group in
                         VStack(alignment: .leading, spacing: 12) {
                             Text(group.title)
-                                .font(.title3.bold())
-                                .foregroundStyle(.secondary)
+                                .font(.title.bold())
+                                .accessibilityAddTraits(.isHeader)
                             cardGrid(group.items)
                         }
                     }
@@ -120,18 +120,18 @@ struct LibraryView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 8) {
             if section == .artists {
                 Toggle("Subscribed", isOn: $filterSubscribed)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(ChipStyle())
                 Toggle("Saved to library", isOn: $filterSaved)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(ChipStyle())
             } else if section == .albums {
                 Toggle("Saved to library", isOn: $filterSaved)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(ChipStyle())
                 if allowsDateGrouping {
                     Toggle("Group by date", isOn: $groupByDate)
-                        .toggleStyle(.checkbox)
+                        .toggleStyle(ChipStyle())
                 }
             }
             Spacer(minLength: 0)

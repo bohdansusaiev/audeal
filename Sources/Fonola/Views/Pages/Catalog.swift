@@ -177,7 +177,7 @@ struct CardView: View {
                 // A wide card's title has two lines: episodes differ only at its end ("… 621 with Anyasa").
                 Text(item.title).fontWeight(.semibold).lineLimit(aspectRatio > 1 ? 2 : 1)
                 if !hidesSubtitle {
-                    Text(item.subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1).padding(.top, -3)
+                    Text(item.subtitle.dotted).font(.callout).foregroundStyle(.secondary).lineLimit(1).padding(.top, -3)
                 }
             }
             // As tall with one line as with two: a lazy grid of every video keeps guessing at rows that differ.
@@ -390,6 +390,8 @@ struct ShelfView: View {
                     }
                     .buttonStyle(.prominent)
                     .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .fontWeight(.semibold)
                 } else if !isMixes, opens != nil || shelf.fullList != nil || hasMore || items.count > perRow {
                     Button(action: seeAll) {
                         Text(unfolding == .open ? "Show less" : "See all")

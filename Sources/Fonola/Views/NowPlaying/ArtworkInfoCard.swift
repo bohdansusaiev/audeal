@@ -142,12 +142,12 @@ extension ArtworkInfoSheet {
                 Text(page.title).font(.headline)
                     .contextMenu { if let album = song.flatMap({ Track($0).albumItem }) { LibraryMenu(item: album) } }
                 if !page.subtitle.isEmpty {
-                    Text(page.subtitle.replacingOccurrences(of: " • ", with: " · "))
+                    Text(page.subtitle.dotted)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 if let summary = page.summary, !summary.isEmpty {
-                    Text(summary.replacingOccurrences(of: " • ", with: " · "))
+                    Text(summary.dotted)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -237,7 +237,7 @@ extension ArtworkInfoSheet {
                                     .font(.caption.weight(.medium))
                                     .lineLimit(1)
                                 if !album.subtitle.isEmpty {
-                                    Text(album.subtitle.replacingOccurrences(of: " • ", with: " · "))
+                                    Text(album.subtitle.dotted)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)

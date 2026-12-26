@@ -194,7 +194,7 @@ struct CollectionView: View {
     /// The account's own says how long it is, once every song is here (or was, last time).
     private func summary(_ page: CollectionPage) -> String {
         songs.canShape || songs.card != nil && shown?.page.isWhole == true ? songs.tracks.summary
-            : dotted(page.summary ?? "")
+            : (page.summary ?? "").dotted
     }
 
     /// Its row in Downloads; the songs are filled in as it downloads.
@@ -208,13 +208,10 @@ struct CollectionView: View {
     /// The account's own playlist says whose it is; who sees it is beside its count, not here again.
     private func kicker(_ page: CollectionPage) -> String {
         if page.isEditable { return String(localized: "Playlist · by you") }
-        return isPodcast && page.subtitle.isEmpty ? String(localized: "Podcast") : dotted(page.subtitle)
+        return isPodcast && page.subtitle.isEmpty ? String(localized: "Podcast") : page.subtitle.dotted
     }
 
     /// A podcast's page (`MPSP…`): its head names its channel, as an album's names its artist.
     private var isPodcast: Bool { browseID.hasPrefix("MPSP") }
 
-    private func dotted(_ s: String) -> String {
-        s.replacingOccurrences(of: " • ", with: " · ")
-    }
 }
