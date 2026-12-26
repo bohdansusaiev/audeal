@@ -22,16 +22,48 @@ extension WindowTests {
             }
         }
     }
+
+    /// Now Playing closed with the song's info up: the card flew down to the player with the cover, squeezed to its size,
+    /// and sat on the player for most of a second. It fades where it is.
+    @Test func theSongsInfoStaysPutAsNowPlayingCloses() async throws {
+        try await TestWindow.with(Self.small, animates: true) { fonola in
+            try await fonola.press("Song 1", on: "songs")
+            try await fonola.ask(["nowPlaying": true])
+            try await fonola.press("Track Info")
+            try await Task.sleep(for: .milliseconds(700))
+            let tabs = try #require(fonola.infoTabs), place = tabs.convert(tabs.bounds, to: nil)
+            NotificationCenter.default.post(name: .devUI, object: nil, userInfo: ["nowPlaying": false])
+            for _ in 0..<40 {
+                try await Task.sleep(for: .milliseconds(10))
+                guard let tabs = fonola.infoTabs else { break }
+                let now = tabs.convert(tabs.bounds, to: nil)
+                #expect(abs(now.midX - place.midX) < 1 && abs(now.midY - place.midY) < 1, "at \(now), from \(place)")
+            }
+            #expect(fonola.opacity(fonola.infoTabs?.layer) < 0.01, "it's gone from sight with the page")
+        }
+    }
 }
 
 private extension TestWindow {
+    /// Track, Album, Artist.
+    var infoTabs: NSSegmentedControl? {
+        func find(_ view: NSView) -> NSSegmentedControl? {
+            (view as? NSSegmentedControl).flatMap { $0.label(forSegment: 0) == "Track" ? $0 : nil }
+                ?? view.subviews.lazy.compactMap(find).first
+        }
+        return window.contentView.flatMap(find)
+    }
+
+    /// How much of a layer shows through all those it's in; none for one that isn't there.
+    func opacity(_ layer: CALayer?) -> Float {
+        guard var one = layer else { return 0 }
+        var all = one.isHidden ? 0 : one.opacity
+        while let next = one.superlayer { (one, all) = (next, all * (next.isHidden ? 0 : next.opacity)) }
+        return all
+    }
+
     /// The tall scroll views that aren't see-through, the sidebar's aside.
     var pagesInSight: Int {
-        func opacity(_ layer: CALayer?) -> Float {
-            var (layer, all) = (layer, Float(1))
-            while let one = layer { (layer, all) = (one.superlayer, all * (one.isHidden ? 0 : one.opacity)) }
-            return all
-        }
         func scrollViews(_ view: NSView) -> [NSScrollView] {
             (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
         }

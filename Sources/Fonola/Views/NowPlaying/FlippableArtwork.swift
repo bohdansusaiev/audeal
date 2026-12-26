@@ -22,21 +22,21 @@ struct FlippableArtwork: View {
             .opacity(flipped ? 0 : 1)
             .allowsHitTesting(!flipped)
             .accessibilityHidden(flipped)
-            // Over the cover, not beside it in a stack: too wide for a small one, it held the cover wide as it flew.
+            .rotation3DEffect(.degrees(reduceMotion || !flipped ? 0 : 180), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+            // Before the frame, so the cover takes the size it's flying through.
+            .matchedGeometryEffect(id: "cover", in: cover, properties: reduceMotion ? [] : .frame)
+            .frame(width: size.width, height: size.height)
+            // After the frame: the cover flies to the player without it, and it fades here with the rest of the page.
             .overlay {
                 ArtworkInfoSheet(extras: extras, systemColorScheme: systemColorScheme, isPresented: flipped) {
                     flipped = false
                 }
-                .rotation3DEffect(.degrees(reduceMotion ? 0 : 180), axis: (x: 0, y: 1, z: 0))
-                .opacity(flipped ? 1 : 0)
+                .rotation3DEffect(.degrees(reduceMotion || flipped ? 0 : -180), axis: (x: 0, y: 1, z: 0),
+                                  perspective: 0.45)
+                .opacity(flipped ? arrival : 0)
                 .allowsHitTesting(flipped)
                 .accessibilityHidden(!flipped)
             }
-        .rotation3DEffect(.degrees(reduceMotion ? 0 : (flipped ? 180 : 0)),
-                          axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-        // Before the frame, so the cover takes the size it's flying through.
-        .matchedGeometryEffect(id: "cover", in: cover, properties: reduceMotion ? [] : .frame)
-        .frame(width: size.width, height: size.height)
         .shadow(color: .black.opacity(0.5 * arrival), radius: 30, y: 24)
         // Full size to leave with: the bar's cover, which takes its place on the way, is.
         .scaleEffect(reduceMotion || player.isPlaying || flipped || arrival < 1 ? 1 : 0.94)
