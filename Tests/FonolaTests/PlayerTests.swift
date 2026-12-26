@@ -131,6 +131,48 @@ struct PlayerTests {
         #expect(player.lastError == nil)
     }
 
+    /// Next twice while songs fade went one song on: the second press only ended the fade.
+    @Test func nextTwiceMidFadeGoesTwoSongsOn() async throws {
+        let player = try await makePlayer(["a": 9, "b": 9, "c": 9, "d": 9])
+        player.play(["a", "b", "c", "d"].map(song))
+        try await ready(player)
+        player.next()
+        #expect(player.fade != nil && player.current?.videoID == "a")
+        player.next()
+        try await hears("c", player)
+    }
+
+    /// A song ending by itself fades into the next. Before that one is shown, Next goes to it, and after, on from it.
+    @Test(arguments: [false, true]) func nextAsASongEnds(isShown: Bool) async throws {
+        let player = try await makePlayer(["a": 4, "b": 9, "c": 9])
+        keepingDefaults { player.settings.length = 3 }
+        player.play(["a", "b", "c"].map(song))
+        try await ready(player)
+        try await wait { player.fade != nil && (!isShown || player.current?.videoID == "b") }
+        #expect(player.fade != nil && player.current?.videoID == (isShown ? "b" : "a"))
+        player.next()
+        try await hears(isShown ? "c" : "b", player)
+    }
+
+    /// Previous, pressed again before its song was there, came to the same song each time.
+    @Test(arguments: ["loading", "fading"]) func previousThreeTimesGoesThreeSongsBack(_ moment: String) async throws {
+        let player = try await makePlayer(["a": 9, "b": 9, "c": 9, "d": 9],
+                                          wait: moment == "loading" ? ["a": 200, "b": 200, "c": 200] : [:])
+        player.play(["a", "b", "c", "d"].map(song), startingAt: 3)
+        try await hears("d", player)
+        player.previous()
+        #expect(player.resolvingPrevious?.videoID == "c")
+        if moment == "fading" {
+            while player.fade == nil, player.resolvingPrevious != nil { try await Task.sleep(for: .milliseconds(5)) }
+            #expect(player.fade != nil && player.current?.videoID == "d")
+        }
+        player.previous()
+        player.previous()
+        try await hears("a", player)
+        player.previous()   // there's none before it
+        try await hears("a", player)
+    }
+
     /// Next twice, onto the last song: nothing comes after it to put its volume right.
     @Test func aFadeCutShortEndsAtFullVolume() async throws {
         let player = try await makePlayer(["a": 9, "b": 8])

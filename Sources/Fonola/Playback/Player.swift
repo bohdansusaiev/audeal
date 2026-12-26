@@ -26,6 +26,8 @@ final class Player {
         let toDeck: Int
         /// The song before comes to its end, rather than being skipped.
         let isNatural: Bool
+        /// Previous brought it.
+        let isBack: Bool
     }
 
     /// How long a lost connection is put up with.
@@ -321,7 +323,12 @@ extension Player {
 
     func next() {
         picks += 1
-        if fade != nil { return finishFade() }   // a skip mid-fade lands on the incoming song
+        if let fade {
+            // The song coming in is the next one only where it came by itself and isn't the one shown yet.
+            let isNext = fade.isNatural && active == fade.fromDeck
+            finishFade()
+            if isNext { return }
+        }
         if let ready, !needsLoad, !isExpired(deck: ready.deck) {
             if let length = skipFade {
                 crossfade(to: ready, length: length)
@@ -337,6 +344,7 @@ extension Player {
     }
 
     func previous() {
+        if goFurtherBack() { return }
         if (position > 3 && !isLive) || (index ?? 0) == 0 { return seek(to: 0) }
         skipBack(to: index! - 1)
     }
@@ -344,6 +352,7 @@ extension Player {
     /// Jumps straight to the previous track in the queue (used by Cover swipe-right),
     /// only restarting the current song if already at index 0.
     func skipToPreviousTrack() {
+        if goFurtherBack() { return }
         if let index, index > 0 {
             skipBack(to: index - 1)
         } else {
@@ -772,12 +781,14 @@ extension Player {
 
     // ponytail: the ramp steps `volume` at 30 Hz from the main actor. Smooth enough to hear as a fade;
     // move to AVAudioMix volume ramps or the tap if it ever stutters under load.
-    private func crossfade(to target: (index: Int, deck: Int), length: Double, isNatural: Bool = false) {
+    private func crossfade(to target: (index: Int, deck: Int), length: Double, isNatural: Bool = false,
+                           isBack: Bool = false) {
         let from = active
         generation += 1
         ready = nil
         devLog(String(format: "crossfade %.1fs into ", length) + queue[target.index].logged)
-        fade = Fade(to: target.index, length: length, fromDeck: from, toDeck: target.deck, isNatural: isNatural)
+        fade = Fade(to: target.index, length: length, fromDeck: from, toDeck: target.deck, isNatural: isNatural,
+                    isBack: isBack)
         decks[target.deck].play()
         let began = Date.now
         fading = Task { [weak self] in
@@ -952,6 +963,14 @@ extension Player {
         resolvingPrevious.flatMap { previous in queue.firstIndex { $0.id == previous.id } }
     }
 
+    /// Previous once more while the song it brings is on its way, or fading in and not shown yet: the one before that.
+    private func goFurtherBack() -> Bool {
+        let fading = fade.flatMap { $0.isBack && active == $0.fromDeck ? $0.to : nil }
+        guard let coming = previousIndex ?? fading else { return false }
+        if coming > 0 { skipBack(to: coming - 1) }   // else it's the first: it's coming already
+        return true
+    }
+
     /// Previous, onto the song before. With Quick fade on, that song loads on the idle deck while this
     /// one plays on, then fades in over 0.8 s; otherwise (or mid-fade) a straight cut.
     private func skipBack(to i: Int) {
@@ -973,7 +992,8 @@ extension Player {
             guard let (stream, isReused) = answer else { return self.begin(i, staysPaused: true) }   // it says why not
             self.load(stream, for: item, on: deck, isReused: isReused)
             self.setGains(deck: deck, to: 0)
-            if self.isPlaying { self.crossfade(to: (i, deck), length: length) } else { self.cut(to: (i, deck)) }
+            guard self.isPlaying else { return self.cut(to: (i, deck)) }
+            self.crossfade(to: (i, deck), length: length, isBack: true)
         }
     }
 }

@@ -166,7 +166,8 @@ private struct Broken: Error, CustomStringConvertible { let description: String 
     }
 
     private func next() throws {
-        let target = player.fade.map { player.queue[$0.to] } ?? player.upNext
+        let target = nextTarget
+        if target == nil, player.fade != nil { wanted = nil }   // it's there, and Autoplay's next song may follow
         note("Next")
         player.next()
         skips = true
@@ -176,7 +177,35 @@ private struct Broken: Error, CustomStringConvertible { let description: String 
         if player.current?.id == wanted { arrive() }
     }
 
+    /// Where Next goes: to the song fading in, if it comes by itself and isn't the one shown yet. Else to the one after
+    /// the song shown or skipped to, if there is one.
+    private var nextTarget: QueueItem? {
+        guard let fade = player.fade else { return player.upNext }
+        if fade.isNatural, player.current?.id != player.queue[fade.to].id { return player.queue[fade.to] }
+        if fade.to + 1 < player.queue.count { return player.queue[fade.to + 1] }
+        return player.repeats == .all ? player.queue[0] : nil
+    }
+
+    /// The song Previous is bringing, not shown yet: once more is the one before it.
+    private var comingBack: Int? {
+        if let coming = player.resolvingPrevious, let at = player.queue.firstIndex(where: { $0.id == coming.id }) {
+            return at
+        }
+        return player.fade.flatMap { $0.isBack && player.current?.id != player.queue[$0.to].id ? $0.to : nil }
+    }
+
     private func previous(restarts: Bool, by skip: () -> Void) throws {
+        if let coming = comingBack {
+            note("Previous, once more")
+            let target = player.queue[max(coming - 1, 0)].id
+            skip()
+            skips = true
+            wanted = target
+            let onTheWay = player.resolvingPrevious ?? player.fade.map { player.queue[$0.to] } ?? player.current
+            try rule(onTheWay?.id == target, "Previous once more goes one song further back")
+            if player.current?.id == wanted { arrive() }
+            return
+        }
         let position = player.position, index = player.index ?? 0, shown = player.current
         let fades = player.fade != nil, ends = isEnding
         note(restarts ? "Previous" : "Previous, by a swipe")
