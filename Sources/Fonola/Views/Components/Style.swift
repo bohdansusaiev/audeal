@@ -93,12 +93,6 @@ extension AnyTransition {
         let isShown: Bool
         func body(content: Content) -> some View { content.opacity(isShown ? 1 : 0) }
     }
-
-    /// A side panel coming and going: a short way in from its edge while it fades; only the fade
-    /// with Reduce Motion. A short trip, not its whole width, so it's there as soon as you ask.
-    static func slide(from edge: HorizontalEdge = .trailing, reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .opacity : .opacity.combined(with: .offset(x: edge == .leading ? -28 : 28))
-    }
 }
 
 // MARK: macOS 26 only

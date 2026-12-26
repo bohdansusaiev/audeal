@@ -1,16 +1,16 @@
 import SwiftUI
 
 extension View {
-    /// The window's page fades from one layout into the other as `value` changes. Up Next coming or going changes how
+    /// The window's page fades from one layout into the other as `value` changes. A panel coming or going changes how
     /// many covers go in a row: at once that's a jump, and moved one by one they pile up on each other. Core
     /// Animation does it, so it costs the app nothing.
-    func crossfadesPage(on value: Bool, duration: Double) -> some View {
+    func crossfadesPage(on value: [Bool], duration: Double) -> some View {
         background { PageCrossfade(value: value, duration: duration).accessibilityHidden(true) }
     }
 }
 
 private struct PageCrossfade: NSViewRepresentable {
-    let value: Bool, duration: Double
+    let value: [Bool], duration: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeCoordinator() -> Last { Last(value: value) }
@@ -37,8 +37,8 @@ private struct PageCrossfade: NSViewRepresentable {
     }
 
     @MainActor final class Last {
-        var value: Bool
-        init(value: Bool) { self.value = value }
+        var value: [Bool]
+        init(value: [Bool]) { self.value = value }
     }
 
     private final class Finder: NSView {

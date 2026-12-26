@@ -105,6 +105,9 @@ struct RootView: View {
     private static let minBarRoom: CGFloat = 504
     /// The floating bar has both the sidebar and Up Next beside it.
     private var barIsBetween: Bool { style == .bar && showsUpNext }
+    /// Now Playing's cover flies to and from the one player there is, each with a name of its own: under one, the cover
+    /// also flew from the sidebar's to the bar's, across its buttons, as the sidebar went.
+    private var playerIsInSidebar: Bool { style == .sidebar && showsSidebar }
 
     private var pageReach: CGFloat { 4 + contentLeading }
 
@@ -128,9 +131,7 @@ struct RootView: View {
             // On its way out too: SwiftUI puts what's leaving at the back.
             .zIndex(1)
             // As far as the player beside it moves, and in step with it.
-            // By its own width: `.move` took it the window's, and most of the way was out of sight.
-            .transition(reduceMotion ? .opacity
-                : .offset(x: effectiveUpNextWidth + 2 * WindowChrome.sidebarInset).animation(Self.panelAnimation))
+            .transition(panelTransition(by: effectiveUpNextWidth))
     }
 
     @State private var selection = SidebarItem.atLaunch
@@ -169,7 +170,8 @@ struct RootView: View {
     /// While the window zooms, the width it's on its way to: the panels keep theirs, and so does the page.
     private var windowWidth: CGFloat { WindowZoom.shared.size?.width ?? measuredWidth }
     @FocusState private var pageHasFocus: Bool
-    @Namespace private var cover
+    @Namespace private var barCover
+    @Namespace private var sidebarCover
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -225,7 +227,7 @@ struct RootView: View {
             // Between the sidebar and Up Next.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // The sidebar's player card hides with the sidebar: the floating bar has the player meanwhile.
-                if style == .bar || !showsSidebar { PlayerBar(showsUpNext: $showsUpNext, cover: cover) }
+                if !playerIsInSidebar { PlayerBar(showsUpNext: $showsUpNext, cover: barCover) }
             }
             .padding(.leading, contentLeading)
             .padding(.trailing, contentTrailing)
@@ -250,7 +252,7 @@ struct RootView: View {
                     .background(alignment: .top) { if !showsSidebar { TopBarBackdrop(reveal: reveal) } }
             }
             if showsSidebar {
-                Sidebar(selection: $selection, openHome: openHome, cover: cover, showsUpNext: $showsUpNext,
+                Sidebar(selection: $selection, openHome: openHome, cover: sidebarCover, showsUpNext: $showsUpNext,
                         reveal: WindowChrome.sidebarFloats ? nil : reveal)
                     .frame(width: effectiveSidebarWidth)
                     .overlay(alignment: .trailing) {
@@ -267,8 +269,7 @@ struct RootView: View {
                     // Full screen: the window buttons land in its top row.
                     .followsMenuBar(WindowChrome.sidebarFloats ? reveal : nil)
                     .zIndex(1)   // over the page while the cover flies back into its player card
-                    .transition(.slide(from: .leading, reduceMotion: reduceMotion)
-                        .animation(reduceMotion ? nil : Self.panelAnimation))
+                    .transition(panelTransition(by: -effectiveSidebarWidth))
             }
             if showsUpNext { upNext }
         }
@@ -281,7 +282,7 @@ struct RootView: View {
         .animation(reduceMotion ? nil : Self.panelAnimation, value: showsUpNext)
         .animation(reduceMotion ? nil : Self.panelAnimation, value: showsSidebar)
         // Not on the page itself: a view of AppKit's there had VoiceOver read the page before the sidebar.
-        .background { WindowWash().crossfadesPage(on: showsUpNext, duration: 0.24) }
+        .background { WindowWash().crossfadesPage(on: [showsUpNext, showsSidebar], duration: 0.24) }
         .background {
             Button("Search") { openSearch(in: SearchContext(for: selection)) }
             .keyboardShortcut("f")
@@ -347,7 +348,7 @@ struct RootView: View {
             if showsNowPlaying {
                 // A quick fade, while the cover flies between the player and its place here.
                 ZStack(alignment: .bottom) {
-                    NowPlayingView(cover: cover).ignoresSafeArea()
+                    NowPlayingView(cover: playerIsInSidebar ? sidebarCover : barCover).ignoresSafeArea()
                     PlaylistChangeBanner().padding(.bottom, 22).modifier(FadesAroundCover())
                 }
                 .accessibilityElement(children: .contain)
@@ -386,6 +387,14 @@ private extension RootView {
         let query: String
         let context: SearchContext
         let place: PagePlace
+    }
+
+    /// The sidebar and Up Next slide out whole: see-through as they went, their words were on top of the page's.
+    /// By their own width: `.move` took them the window's, and most of the way was out of sight.
+    func panelTransition(by width: CGFloat) -> AnyTransition {
+        let inset = 2 * WindowChrome.sidebarInset
+        return reduceMotion ? .opacity.animation(.easeOut(duration: 0.2))
+            : .offset(x: width < 0 ? width - inset : width + inset).animation(Self.panelAnimation)
     }
 
     /// Whose place it is: each search is a page of its own.

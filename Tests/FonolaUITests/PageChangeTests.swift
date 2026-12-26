@@ -42,6 +42,30 @@ extension WindowTests {
             #expect(fonola.opacity(fonola.infoTabs?.layer) < 0.01, "it's gone from sight with the page")
         }
     }
+
+    /// Hidden or shown, the sidebar slides by its whole width, solid: fading over the page, their words were on top of
+    /// each other for a quarter of a second.
+    @Test(arguments: PlayerStyle.allCases) func theSidebarSlidesOutWhole(style: PlayerStyle) async throws {
+        try await TestWindow.with(Self.small, animates: true, player: style) { fonola in
+            try await fonola.open("liked")
+            let width = try #require(fonola.sidebar).frame.width
+            for shows in [false, true] {
+                NotificationCenter.default.post(name: .devUI, object: nil, userInfo: ["sidebar": shows])
+                var places: [CGFloat] = []
+                for _ in 0..<30 {
+                    try await Task.sleep(for: .milliseconds(10))
+                    guard let sidebar = fonola.sidebar, sidebar.frame.width < 430 else { continue }
+                    #expect(fonola.opacity(sidebar.layer, onScreen: true) > 0.98)
+                    if let layer = sidebar.layer?.presentation(),
+                       let root = fonola.window.contentView?.layer?.presentation() {
+                        places.append(layer.convert(layer.bounds, to: root).minX)
+                    }
+                }
+                #expect((places.min() ?? 0) < -width / 2, "showing: \(shows), \(places)")
+                try await Task.sleep(for: .milliseconds(500))
+            }
+        }
+    }
 }
 
 private extension TestWindow {
@@ -55,8 +79,8 @@ private extension TestWindow {
     }
 
     /// How much of a layer shows through all those it's in; none for one that isn't there.
-    func opacity(_ layer: CALayer?) -> Float {
-        guard var one = layer else { return 0 }
+    func opacity(_ layer: CALayer?, onScreen: Bool = false) -> Float {
+        guard var one = onScreen ? layer?.presentation() ?? layer : layer else { return 0 }
         var all = one.isHidden ? 0 : one.opacity
         while let next = one.superlayer { (one, all) = (next, all * (next.isHidden ? 0 : next.opacity)) }
         return all
