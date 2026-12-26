@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import YTMKit
 
@@ -45,5 +46,47 @@ struct ChannelSearchTests {
             .adding(channel, searched: "anjunadeep", filtered: false)
         #expect(found.topResult == artist)
         #expect(found.sections.flatMap(\.items) == [.artist(channel)])
+    }
+
+    /// Every search waited for the channel's two requests, up to 15 seconds each where one got stuck.
+    @Test(.timeLimit(.minutes(1))) func resultsDontWaitForTheChannel() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StuckVideos.self]
+        let client = YTMClient(session: URLSession(configuration: configuration),
+                               visitors: VisitorStore(load: { nil }, save: { _ in }))
+        var updates = client.searching("anjunadeep", grace: .milliseconds(10)).makeAsyncIterator()
+        let start = ContinuousClock.now
+        #expect(try await updates.next() != nil)
+        #expect(ContinuousClock.now - start < .seconds(5))
+    }
+
+    /// Where the results show already, what's about to be clicked isn't moved.
+    @Test func aLateChannelIsntTheTopResult() {
+        let found = SearchResults(topResult: album, sections: [], continuation: nil)
+            .adding(channel, searched: "anjunadeep", filtered: false, isLate: true)
+        #expect(found.topResult == album)
+        #expect(found.sections.flatMap(\.items) == [.artist(channel)])
+    }
+}
+
+/// Answers all but the search for videos, which never ends.
+private final class StuckVideos: URLProtocol, @unchecked Sendable {
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard let url = request.url else { return }
+        var body = Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while case let read = stream.read(&buffer, maxLength: buffer.count), read > 0 { body.append(contentsOf: buffer[..<read]) }
+        }
+        if String(bytes: body, encoding: .utf8)?.contains("\"params\"") == true { return }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("{}".utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

@@ -373,10 +373,15 @@ private extension SearchView {
         loadingOnline = context.scope == .everywhere
         guard loadingOnline else { return }
         do {
-            let page = try await activeQuery.online(using: ytm)
-            guard !Task.isCancelled, let page else { return }
-            top = page.topResult
-            pages.append(page, for: activeQuery)
+            var again = false
+            for try await page in activeQuery.onlineUpdates(using: ytm) {
+                guard !Task.isCancelled else { return }
+                top = page.topResult
+                pages.append(page, for: activeQuery, again: again)   // what's there already isn't added twice
+                again = true
+                loadingOnline = false
+            }
+            guard !Task.isCancelled else { return }
         } catch {
             guard !Task.isCancelled else { return }
             onlineError = error.localizedDescription

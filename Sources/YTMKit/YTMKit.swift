@@ -74,13 +74,57 @@ public actor YTMClient {
 
     /// What YouTube Music finds, and among everything or artists, the channel `query` names (`channel(named:)`).
     public func search(_ query: String, filter: SearchFilter? = nil) async throws -> SearchResults {
+        var last: SearchResults?
+        for try await results in searching(query, filter: filter) { last = results }
+        try Task.checkCancellation()
+        guard let last else { throw CancellationError() }
+        return last
+    }
+
+    /// The same, as it comes. Finding the channel takes two requests after each other: the results wait for it no
+    /// longer than `grace`, and one that's later comes with them once more, its place in the list then not the top.
+    public nonisolated func searching(
+        _ query: String, filter: SearchFilter? = nil, grace: Duration = .milliseconds(300)
+    ) -> AsyncThrowingStream<SearchResults, Error> {
+        AsyncThrowingStream { out in
+            let work = Task {
+                let (events, event) = AsyncStream.makeStream(of: ArtistCard?.self)
+                let finding = Task {
+                    if filter == nil || filter == .artists, let found = try? await channel(named: query) {
+                        event.yield(found)
+                    }
+                    event.finish()
+                }
+                defer { finding.cancel() }
+                do {
+                    let results = try await plainSearch(query, filter: filter)
+                    let waiting = Task {
+                        try? await Task.sleep(for: grace)
+                        event.yield(nil)
+                    }
+                    defer { waiting.cancel() }
+                    var isShown = false
+                    for await found in events {
+                        if let found {
+                            out.yield(results.adding(found, searched: query, filtered: filter != nil, isLate: isShown))
+                            isShown = true
+                            break
+                        }
+                        if !isShown { out.yield(results) }
+                        isShown = true
+                    }
+                    if !isShown { out.yield(results) }
+                    out.finish()
+                } catch { out.finish(throwing: error) }
+            }
+            out.onTermination = { _ in work.cancel() }
+        }
+    }
+
+    private func plainSearch(_ query: String, filter: SearchFilter?) async throws -> SearchResults {
         var body: [String: JSON] = ["query": .string(query)]
         if let filter { body["params"] = .string(filter.params) }
-        async let channel = filter == nil || filter == .artists ? channel(named: query) : nil
-        let results = Pages.search(try await call("search", body), filtered: filter != nil)
-        let found = try? await channel   // without it, the rest still shows
-        try Task.checkCancellation()
-        return found.map { results.adding($0, searched: query, filtered: filter != nil) } ?? results
+        return Pages.search(try await call("search", body), filtered: filter != nil)
     }
 
     /// Searches that complete `input`, and the artists, albums and songs it most likely means.

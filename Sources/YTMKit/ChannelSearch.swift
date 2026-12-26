@@ -39,14 +39,15 @@ extension Pages {
 
 extension SearchResults {
     /// With the channel the search names, first. It's the top result where that's its whole name, but for an artist of
-    /// the same name, and only in an unfiltered search, as filtered ones have none.
-    func adding(_ channel: ArtistCard, searched query: String, filtered: Bool) -> SearchResults {
+    /// the same name, and only in an unfiltered search, as filtered ones have none. Nor once another shows (`isLate`):
+    /// what's about to be clicked stays where it is.
+    func adding(_ channel: ArtistCard, searched query: String, filtered: Bool, isLate: Bool = false) -> SearchResults {
         func isNamed(_ name: String) -> Bool {
             name.compare(query.trimmingCharacters(in: .whitespaces),
                          options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
         let artistIsTop = if case .artist(let artist)? = topResult { isNamed(artist.name) } else { false }
-        let leads = !filtered && isNamed(channel.name) && !artistIsTop
+        let leads = !filtered && !isLate && isNamed(channel.name) && !artistIsTop
         let first = leads ? topResult : .artist(channel)
         return SearchResults(topResult: leads ? .artist(channel) : topResult,
                              sections: (first.map { [Shelf(title: nil, items: [$0])] } ?? []) + sections,

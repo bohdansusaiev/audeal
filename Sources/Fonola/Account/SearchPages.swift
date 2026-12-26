@@ -7,12 +7,14 @@ struct SearchPages {
     private var tokens = Set<String>()
     private var seen = Set<String>()
 
-    mutating func append(_ page: SearchResults, for query: MusicQuery) {
+    /// `again`: a page that's here already, now with a channel, which changes nothing about the page after it.
+    mutating func append(_ page: SearchResults, for query: MusicQuery, again: Bool = false) {
         if let top = page.topResult { seen.insert(top.id) }
         let items = page.sections.flatMap(\.items)
         for hit in query.results(library: [], downloads: [], catalogue: items) where seen.insert(hit.id).inserted {
             hits.append(hit)
         }
+        if again { return }
         continuation = nil
         if query.filter != nil, let token = page.continuation, tokens.insert(token).inserted {
             continuation = token

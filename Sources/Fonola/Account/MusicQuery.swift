@@ -103,6 +103,12 @@ struct MusicQuery: Equatable, Sendable {
         return try await client.search(text, filter: filter)
     }
 
+    /// The same as it comes: what's found, then once more with a channel that took longer.
+    func onlineUpdates(using client: YTMClient) -> AsyncThrowingStream<SearchResults, Error> {
+        guard scope == .everywhere, !words.isEmpty else { return AsyncThrowingStream { $0.finish() } }
+        return client.searching(text, filter: filter)
+    }
+
     /// What to search, and in what.
     struct Input: Equatable, Sendable {
         let query: MusicQuery
