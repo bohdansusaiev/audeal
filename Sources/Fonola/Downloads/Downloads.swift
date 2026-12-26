@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetShared
 import YTMKit
 
 /// Library › Downloads: songs, albums and playlists kept on this Mac to play without a connection.
@@ -10,8 +11,9 @@ final class Downloads {
     private(set) var index = DownloadIndex() { didSet { save() } }
     /// Songs queued (0) or downloading, by video id: the share fetched.
     private(set) var progress: [String: Double] = [:]
-    /// Why the last download failed, for an alert.
+    /// Why the last download failed, or what a removal left behind, for an alert.
     var problem: String?
+    private(set) var problemTitle = ""
 
     /// For `.alert(isPresented:)`: dismissing the alert clears the problem.
     var showsProblem: Bool {
@@ -21,6 +23,7 @@ final class Downloads {
 
     private static let limit = 2
     private let indexURL: URL
+    private let outside: Outside
     /// Index writes, in order, off the main thread.
     nonisolated static let saving = DispatchQueue(label: "fonola.downloads", qos: .utility)
 
@@ -29,8 +32,15 @@ final class Downloads {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var refreshed = false
 
-    init(indexURL: URL = URL.applicationSupportDirectory.appending(path: "Echium/downloads.json")) {
+    /// What a download needs from outside the app, which the tests stand in for.
+    struct Outside: Sendable {
+        var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    }
+
+    init(indexURL: URL = URL.applicationSupportDirectory.appending(path: "Echium/downloads.json"),
+         outside: Outside = Outside()) {
         self.indexURL = indexURL
+        self.outside = outside
     }
 
     // MARK: - What's here
@@ -83,11 +93,11 @@ final class Downloads {
 
     func files(_ item: DownloadItem) -> [URL] { item.videoIDs.compactMap { index.songs[$0]?.file } }
 
-    /// A downloaded song's file, to play offline. One deleted in Finder is forgotten; one on a drive that's away isn't,
-    /// and streams meanwhile.
+    /// A downloaded song's file, to play offline. One deleted in Finder is forgotten; one on a drive that's away, or that
+    /// macOS doesn't let the app read, isn't, and streams meanwhile.
     func localStream(_ videoID: String) -> ResolvedStream? {
         guard let song = index.songs[videoID], let file = song.file else { return nil }
-        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+        guard FileManager.default.isReadableFile(atPath: file.path(percentEncoded: false)) else {
             if DownloadIndex.isGone(file) { index.removeSong(videoID) }
             return nil
         }
@@ -164,8 +174,8 @@ final class Downloads {
         progress[song.videoID] = nil
         if index.songs[song.videoID] != nil {
             index.songs[song.videoID] = song
-        } else if let file = song.file {
-            Self.trash([file])   // removed while it downloaded
+        } else {
+            trash([song])   // removed while it downloaded
         }
         pump()
     }
@@ -176,11 +186,17 @@ final class Downloads {
         defer { pump() }
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
         devLog("download of \(loggedSong(index.songs[id]?.title, id)) failed: \(error)")
-        if problem == nil, let song = index.songs[id] {
-            problem = "“\(song.title)” couldn't download. \(error.localizedDescription)"
+        if let song = index.songs[id] {
+            tell("Couldn't Download", "“\(song.title)” couldn't download. \(error.localizedDescription)")
         }
         // Mostly it passes (offline, a server error, a full disk): it stays listed, and downloads at the next launch.
         if Self.isFinal(error) { index.removeSong(id) }
+    }
+
+    /// One alert at a time: the first stays until it's closed.
+    private func tell(_ title: String, _ message: String) {
+        guard problem == nil else { return }
+        (problemTitle, problem) = (title, message)
     }
 
     /// Whether YouTube won't ever give the song, so there's no use in asking again.
@@ -215,30 +231,46 @@ final class Downloads {
         running = [:]
         queue = []
         progress = [:]
-        Self.trash(index.songs.values.compactMap(\.file))
+        trash(Array(index.songs.values))
         index = DownloadIndex()
     }
 
     private func discard(_ ids: [String]) {
-        var index = self.index, files: [URL] = []
+        var index = self.index, songs: [DownloadedSong] = []
         for id in ids {
             running.removeValue(forKey: id)?.cancel()
             queue.removeAll { $0 == id }
             progress[id] = nil
-            if let file = index.songs[id]?.file { files.append(file) }
+            if let song = index.songs[id] { songs.append(song) }
             index.removeSong(id)
         }
         self.index = index
-        Self.trash(files)
+        trash(songs)
         pump()
     }
 
-    /// Moved to the Trash, off the main thread; never deleted outright.
-    nonisolated private static func trash(_ files: [URL]) {
-        guard !files.isEmpty else { return }
+    /// The songs' files are moved to the Trash, off the main thread; never deleted outright. One that can't be (its drive
+    /// is away, or its folder locked) stays where it is, and Fonola says where.
+    private func trash(_ songs: [DownloadedSong]) {
+        guard songs.contains(where: { $0.file != nil }) else { return }
+        let trash = outside.trash
         Task.detached(priority: .utility) {
-            for file in files { try? FileManager.default.trashItem(at: file, resultingItemURL: nil) }
+            let left = songs.filter { song in
+                guard let file = song.file, !DownloadIndex.isGone(file) else { return false }
+                do { try trash(file) } catch { return true }
+                return false
+            }
+            if let first = left.first, let file = first.file { await self.tellLeft(left.count, first.title, file) }
         }
+    }
+
+    private func tellLeft(_ count: Int, _ title: String, _ file: URL) {
+        devLog("downloads: files that couldn't go to the Trash: \(count)")
+        let folder = abbreviatedPath(file.deletingLastPathComponent().path(percentEncoded: false))
+        let what = count == 1 ? "“\(title)” isn't in Downloads any more, but its file couldn't go to the Trash."
+            : "\(count) songs aren't in Downloads any more, but their files couldn't go to the Trash."
+        tell("Couldn't Move to the Trash", what + (count == 1 ? " It's still in \(folder)."
+                                                   : " One of them, “\(title)”, is still in \(folder)."))
     }
 
     // MARK: - Launch

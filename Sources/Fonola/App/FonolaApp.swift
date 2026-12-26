@@ -101,6 +101,7 @@ struct FonolaApp: App {
         DockIcon.watch(player)
         DesktopWidgets.start(player: player, account: account)
         DownloadFolder.unlock()
+        DownloadFolder.unlockWhenConnected()
         let discordPresence = DiscordPresence(player: player)
         if DiscordPresence.applicationID != nil { discordPresence.start() }
         _discordPresence = State(initialValue: discordPresence)
@@ -125,7 +126,8 @@ struct FonolaApp: App {
                 .onChange(of: account.recentlyPlayedScope, initial: true, scopeRecentlyPlayed)
                 .environment(updates)
                 .task { await load() }
-                .alert("Couldn’t Download", isPresented: $downloads.showsProblem, presenting: downloads.problem) { _ in
+                .alert(downloads.problemTitle, isPresented: $downloads.showsProblem,
+                       presenting: downloads.problem) { _ in
                     Button("OK", role: .cancel) {}
                 } message: { Text($0) }
         }

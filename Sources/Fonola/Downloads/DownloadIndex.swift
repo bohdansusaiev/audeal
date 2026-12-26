@@ -24,9 +24,12 @@ struct DownloadIndex: Codable, Equatable, Sendable {
         for song in gone { removeSong(song.videoID) }
     }
 
-    /// Whether `file` was deleted, rather than being on a drive that's away: then the file is most likely still there.
+    /// Whether `file` was deleted, rather than being on a drive that's away, or in a folder macOS doesn't let the app
+    /// into: then the file is most likely still there.
     static func isGone(_ file: URL) -> Bool {
-        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return false }
+        guard access(file.path(percentEncoded: false), F_OK) != 0, [ENOENT, ENOTDIR].contains(errno) else {
+            return false
+        }
         let parts = file.pathComponents   // "/", "Volumes", the drive, …
         guard parts.count > 3, parts[1] == "Volumes" else { return true }
         let drive = URL(filePath: "/Volumes", directoryHint: .isDirectory).appending(path: parts[2])
