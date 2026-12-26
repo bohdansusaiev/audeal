@@ -313,6 +313,80 @@ struct PlayerTests {
         try await hears("a", player)
     }
 
+    // MARK: - What was asked for last
+
+    /// A radio that came late replaced what had been picked since, or put its error on it.
+    @Test(.serialized, arguments: ["an album", "a song", "Next", "Previous", "another radio"], [false, true])
+    func aLateRadioIsDropped(pick: String, fails: Bool) async throws {
+        let gate = Gate()
+        let player = try await makePlayer(["a": 9, "b": 9, "c": 9, "x": 9, "y": 9], radio: { from in
+            guard from == .song("x") else { return Player.RadioSongs(items: [song("y")], more: nil) }
+            await gate.opened()
+            if fails { throw YTMError.unplayable("offline") }
+            return Player.RadioSongs(items: [song("x")], more: nil)
+        })
+        keepingDefaults { player.autoplay = false }
+        player.play(["a", "b", "c"].map(song), startingAt: 1)
+        let late = Task { await player.playRadio(from: song("x")) }
+        try await wait { gate.isAwaited }
+        switch pick {
+        case "an album": player.play(["c", "a"].map(song))
+        case "a song": player.start(2)
+        case "Next": player.next()
+        case "Previous": player.previous()
+        default: await player.playRadio(from: song("y"))
+        }
+        let playing = player.current?.id, queue = player.queue
+        gate.open()
+        await late.value
+        #expect(player.current?.id == playing && player.queue == queue && player.lastError == nil)
+    }
+
+    /// The song playing came to its end while the radio was on its way: nobody picked the next, so the radio plays.
+    @Test func aRadioOutlastsTheSong() async throws {
+        let gate = Gate()
+        let player = try await makePlayer(["a": 1, "b": 9, "x": 9], radio: { _ in
+            await gate.opened()
+            return Player.RadioSongs(items: [song("x")], more: nil)
+        })
+        keepingDefaults { player.autoplay = false }
+        player.play(["a", "b"].map(song))
+        let radio = Task { await player.playRadio(from: song("x")) }
+        try await hears("b", player)
+        gate.open()
+        await radio.value
+        try await hears("x", player)
+    }
+
+    /// A song clicked on Home plays at once and its radio follows: it replaced whatever was picked in between.
+    @Test(arguments: [nil, "b", "a"]) func aSongsRadioFollowsThatSongAlone(picked: String?) async throws {
+        let gate = Gate()
+        let player = try await makePlayer(["a": 9, "b": 9, "c": 9], radio: { _ in
+            await gate.opened()
+            return Player.RadioSongs(items: ["a", "c"].map(song), more: nil)
+        })
+        keepingDefaults { player.autoplay = false }
+        let seed = song("a")
+        player.play([seed])
+        let radio = Task { await player.playRadio(from: seed, fillsUpNext: true) }
+        try await wait { gate.isAwaited }
+        if let picked { player.play([song(picked)]) }   // "a" too: as part of an album, say
+        gate.open()
+        await radio.value
+        #expect(player.queue.map(\.videoID) == (picked.map { [$0] } ?? ["a", "c"]))
+    }
+
+    /// An album's songs come late: they play, unless something else was picked or skipped to meanwhile.
+    @Test func whatWasAskedForLastPlays() async throws {
+        let player = try await makePlayer(["a": 1, "b": 9, "c": 9])
+        player.play(["a", "b", "c"].map(song))
+        let pick = player.newPick()
+        try await hears("b", player)
+        #expect(player.isLatest(pick), "a song that follows by itself isn't a pick")
+        player.next()
+        #expect(!player.isLatest(pick))
+    }
+
     // MARK: - Paused, and at a song's end
 
     /// Next while paused stayed paused, unless the next song was still loading: then the music started. Previous
@@ -520,6 +594,17 @@ struct PlayerTests {
         }, radio: radio, report: report)
         keepingDefaults { player.settings.enabled = true }
         return player   // at full volume: the files are silent
+    }
+}
+
+/// Holds an answer back until it's opened.
+private final class Gate: Sendable {
+    private let isOpen = Mutex(false), asked = Mutex(false)
+    var isAwaited: Bool { asked.withLock(\.self) }
+    func open() { isOpen.withLock { $0 = true } }
+    func opened() async {
+        asked.withLock { $0 = true }
+        while !isOpen.withLock(\.self) { try? await Task.sleep(for: .milliseconds(5)) }
     }
 }
 

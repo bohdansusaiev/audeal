@@ -147,7 +147,7 @@ struct TrackActions: ViewModifier {
         if player.current?.videoID == start.videoID { return player.togglePlay() }
         let seed = QueueItem(start)
         player.play([seed], from: "\(start.title) Radio", recording: .track(start))
-        Task { await player.playRadio(from: seed) }
+        Task { await player.playRadio(from: seed, fillsUpNext: true) }
     }
 }
 

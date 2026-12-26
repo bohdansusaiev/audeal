@@ -257,9 +257,10 @@ extension ArtworkInfoSheet {
     }
 
     private func playAlbum(_ album: AlbumCard) {
+        let pick = player.newPick()
         Task {
             guard let page = try? await ytm.collection(album.browseID),
-                  !page.tracks.isEmpty else { return }
+                  !page.tracks.isEmpty, player.isLatest(pick) else { return }
             player.play(page.tracks.map(QueueItem.init), startingAt: 0, from: page.title)
         }
     }

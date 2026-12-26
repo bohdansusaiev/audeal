@@ -95,16 +95,17 @@ struct PlaylistsView: View {
     /// Plays it without opening its page: from its first songs, a long one's rest joining as they come.
     private func play(_ playlist: PlaylistCard) {
         starting?.task.cancel()
-        let id = playlist.browseID
+        let id = playlist.browseID, pick = player.newPick()
         starting = (id, Task {
             defer { if starting?.id == id, !Task.isCancelled { starting = nil } }
             do {
                 if id == likedSongs.browseID {
                     if account.liked == nil { try await account.loadLiked() }
-                    playLiked()
+                    if player.isLatest(pick) { playLiked() }
                 } else {
                     let target = try await ytm.open(playlist: id)
                     try Task.checkCancellation()
+                    guard player.isLatest(pick) else { return }
                     target.perform(.play, on: player) { page?.wrappedValue = $0 }   // an empty one opens
                 }
             } catch YTMError.gone {

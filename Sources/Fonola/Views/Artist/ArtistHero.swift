@@ -100,20 +100,18 @@ struct ArtistHero: View {
 
     private func showAbout() { showsAbout = true }
 
-    private func playAll() {
-        Task { await play(shuffled: false) }
-    }
+    private func playAll() { play(shuffled: false) }
 
-    private func shuffleAll() {
-        Task { await play(shuffled: true) }
-    }
+    private func shuffleAll() { play(shuffled: true) }
 
     /// Their mix, as YouTube Music's Radio plays it; Autoplay keeps it going. A song that's playing
     /// finishes first, with the mix as Up Next.
     private func startRadio() {
         guard let id = artist.radio else { return }
+        let pick = player.newPick()
         Task {
-            guard let tracks = try? await ytm.radio(playlistID: id), !tracks.isEmpty else { return }
+            guard let tracks = try? await ytm.radio(playlistID: id), !tracks.isEmpty,
+                  player.isLatest(pick) else { return }
             let mix = tracks.map(QueueItem.init), source = "\(artist.name) Radio"
             if player.isPlaying {
                 player.playAfterCurrent(mix, from: source, recording: origin)
@@ -124,15 +122,18 @@ struct ArtistHero: View {
     }
 
     /// Every song of theirs (Top songs' "See all"), else just the top ones.
-    private func play(shuffled: Bool) async {
-        var tracks = artist.topSongs ?? []
-        if let id = artist.songsPlaylist, let all = try? await ytm.collection(id).tracks, !all.isEmpty {
-            tracks = all
+    private func play(shuffled: Bool) {
+        let pick = player.newPick()
+        Task {
+            var tracks = artist.topSongs ?? []
+            if let id = artist.songsPlaylist, let all = try? await ytm.collection(id).tracks, !all.isEmpty {
+                tracks = all
+            }
+            guard !tracks.isEmpty, player.isLatest(pick) else { return }
+            if shuffled { player.isShuffled = true }
+            player.play(tracks.map(QueueItem.init), startingAt: shuffled ? Int.random(in: tracks.indices) : 0,
+                        from: artist.name, recording: origin)
         }
-        guard !tracks.isEmpty else { return }
-        if shuffled { player.isShuffled = true }
-        player.play(tracks.map(QueueItem.init), startingAt: shuffled ? Int.random(in: tracks.indices) : 0,
-                    from: artist.name, recording: origin)
     }
 }
 

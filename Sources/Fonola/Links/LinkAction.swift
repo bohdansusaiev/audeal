@@ -63,10 +63,13 @@ extension LinkTarget {
         guard action != .open, !queue.isEmpty else { return item.page.map(open) ?? () }
         let item = item, tracks = queue, more = continuation
         switch action {
-        case .shuffle, .addToQueue:   // every page first: a shuffle draws from all of it
+        case .addToQueue:   // every page first
+            Task { await player.addToQueue((tracks + Self.songs(after: more)).map(QueueItem.init)) }
+        case .shuffle:   // drawn from all of it, every page too
+            let pick = player.newPick()
             Task {
                 let songs = await tracks + Self.songs(after: more)
-                guard action == .shuffle else { return player.addToQueue(songs.map(QueueItem.init)) }
+                guard player.isLatest(pick) else { return }
                 let start = Int.random(in: songs.indices)
                 player.isShuffled = true
                 player.play(songs.map(QueueItem.init), startingAt: start, from: item.title,

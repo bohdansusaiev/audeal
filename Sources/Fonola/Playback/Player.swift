@@ -145,6 +145,8 @@ final class Player {
     /// Bumped on every jump, so a stream that resolves late for an old song is dropped, and Autoplay's songs don't
     /// bring another jump.
     @ObservationIgnored private var generation = 0 { didSet { resumeAfterTopUp = false } }
+    /// Counts what people ask to hear: something played, a song picked, a skip. Not songs that follow by themselves.
+    @ObservationIgnored private var picks = 0
     @ObservationIgnored private var unshuffled: [QueueItem] = []
     /// When the current song was asked for, and from where, until it's heard.
     @ObservationIgnored private var askedAt: (time: Date, position: Double)?
@@ -176,23 +178,33 @@ final class Player {
 // MARK: - Commands
 
 extension Player {
+    /// Someone asks for something that takes a moment to come (an album's songs, a radio). Give the number back to
+    /// `isLatest` once it's here: if they've asked for something else since, it's too late to play.
+    func newPick() -> Int {
+        picks += 1
+        return picks
+    }
+
+    func isLatest(_ pick: Int) -> Bool { pick == picks }
+
     /// Replaces the queue and starts playing `items[index]`, `seconds` in; `recording` goes into Recently played.
     func play(_ items: [QueueItem], startingAt index: Int = 0, at seconds: Double = 0, from source: String? = nil,
               recording played: ShelfItem? = nil) {
         guard items.indices.contains(index) else { return }   // a download may have no songs yet
+        picks += 1
         if let played { recent.add(played) }
         forgetTopUp()
         self.source = source
         unshuffled = items
         guard isShuffled else {
             queue = items
-            return start(index, at: seconds)
+            return begin(index, at: seconds)
         }
         // The song asked for, then all the others: none is before it, where it would never be reached.
         var others = items
         let first = others.remove(at: index)
         queue = [first] + others.shuffled()
-        start(0, at: seconds)
+        begin(0, at: seconds)
     }
 
     /// Up Next drag-to-reorder. The playing song stays playing wherever it lands.
@@ -234,9 +246,9 @@ extension Player {
 
     func togglePlay() {
         guard let i = index else { return }
-        if needsLoad { return start(i, at: position) }
+        if needsLoad { return begin(i, at: position) }
         if fade != nil { finishFade() }
-        if !isPlaying, isExpired(deck: active) { return start(index ?? i, at: position) }
+        if !isPlaying, isExpired(deck: active) { return begin(index ?? i, at: position) }
         isPlaying.toggle()
         isPaused = !isPlaying
         position = clock   // as it stopped, if nobody was looking
@@ -246,6 +258,7 @@ extension Player {
     }
 
     func next() {
+        picks += 1
         if fade != nil { return finishFade() }   // a skip mid-fade lands on the incoming song
         if let ready, !needsLoad, !isExpired(deck: ready.deck) {
             if let length = skipFade {
@@ -254,7 +267,7 @@ extension Player {
                 cut(to: ready)
             }
         } else if let n = nextIndex() {
-            start(n, staysPaused: true, passesOver: true)
+            begin(n, staysPaused: true, passesOver: true)
         } else {
             topUp()   // the last try may have failed
             if toppingUp != nil { resumeAfterTopUp = true }
@@ -311,15 +324,21 @@ extension Player {
     /// A time in a comment: the song from there, playing (as YouTube does), even before anything's loaded.
     func play(at seconds: Double) {
         guard let i = index else { return }
-        if needsLoad { return start(i, at: seconds) }
+        if needsLoad { return begin(i, at: seconds) }
         seek(to: seconds)
         if !isPlaying { togglePlay() }
     }
 
-    /// Jumps to a queue index with a straight cut, `seconds` into it, and plays, unless the music's paused and
+    /// Someone picked a song in the queue: it plays from `seconds`, with a straight cut.
+    func start(_ i: Int, at seconds: Double = 0) {
+        picks += 1
+        begin(i, at: seconds)
+    }
+
+    /// Goes to a queue index with a straight cut, `seconds` into it, and plays, unless the music's paused and
     /// `staysPaused`: for songs that weren't picked, but come next or before. One that comes next
     /// and YouTube won't play is passed over (`passesOver`), for the song after it.
-    func start(_ i: Int, at seconds: Double = 0, staysPaused: Bool = false, passesOver: Bool = false) {
+    private func begin(_ i: Int, at seconds: Double = 0, staysPaused: Bool = false, passesOver: Bool = false) {
         guard queue.indices.contains(i) else { return }
         if !passesOver { passedOver = 0 }
         let seconds = seconds > 0 ? seconds : episodes.resumePoint(of: queue[i])
@@ -380,7 +399,7 @@ extension Player {
                 if passesOver, Self.isRefusal(error), self.passedOver < Self.mostPassedOver,
                    let next = self.nextIndex(), next != self.index {
                     self.passedOver += 1
-                    return self.start(next, staysPaused: true, passesOver: true)
+                    return self.begin(next, staysPaused: true, passesOver: true)
                 }
                 self.lastError = error.localizedDescription
                 self.isPlaying = false
@@ -475,14 +494,14 @@ extension Player {
         guard holds(item, on: active), fade == nil else { return }
         if seeking[active] > 0, position < duration - 0.1 { return }   // sought back just as it ended: it plays on
         if let previous = previousIndex {
-            start(previous, staysPaused: true)
+            begin(previous, staysPaused: true)
         } else if repeats == .one, !isLive {   // a live stream has no start to go back to
             reported[active] = false   // each time is a play of its own
             seek(to: 0)                // and plays on from there
         } else if let ready, !isExpired(deck: ready.deck) {
             cut(to: ready)   // gapless: the next song is already loaded
         } else if let n = nextIndex() {
-            start(n, staysPaused: true, passesOver: true)
+            begin(n, staysPaused: true, passesOver: true)
         } else {
             topUp()   // the last try may have failed
             isPlaying = false
@@ -576,9 +595,9 @@ extension Player {
         if ready?.deck == deck {
             ready = nil
         } else if let fade, deck == fade.toDeck {
-            start(fade.to)   // it's due now
+            begin(fade.to)   // it's due now
         } else if deck == active, let previous = previousIndex {
-            start(previous, staysPaused: true)
+            begin(previous, staysPaused: true)
         } else if deck == active, fade == nil {
             lastError = current.error?.localizedDescription ?? "This stream won't play."
             isPlaying = false
@@ -593,7 +612,7 @@ extension Player {
     private func streamRefused(on deck: Int) {
         if fade != nil { finishFade() }
         if deck == active, let i = index {
-            if isPlaying { start(i, at: position) } else { needsLoad = true }
+            if isPlaying { begin(i, at: position) } else { needsLoad = true }
         } else if ready?.deck == deck {
             prepareNext()
         }
@@ -779,7 +798,8 @@ extension Player {
     /// Previous, onto the song before. With Quick fade on, that song loads on the idle deck while this
     /// one plays on, then fades in over 0.8 s; otherwise (or mid-fade) a straight cut.
     private func skipBack(to i: Int) {
-        guard fade == nil, let length = skipFade, queue[i].isEpisode != true else { return start(i, staysPaused: true) }
+        picks += 1
+        guard fade == nil, let length = skipFade, queue[i].isEpisode != true else { return begin(i, staysPaused: true) }
         generation += 1
         let gen = generation, deck = 1 - active, item = queue[i]
         preparing?.cancel()
@@ -792,7 +812,7 @@ extension Player {
             let i = self.previousIndex
             self.resolvingPrevious = nil
             guard let i else { return self.prepareNext() }
-            guard let stream else { return self.start(i, staysPaused: true) }   // start says why it won't play
+            guard let stream else { return self.begin(i, staysPaused: true) }   // start says why it won't play
             self.load(stream, for: item, on: deck)
             self.setGains(deck: deck, to: 0)
             if self.isPlaying { self.crossfade(to: (i, deck), length: length) } else { self.cut(to: (i, deck)) }
@@ -804,17 +824,25 @@ extension Player {
 
 extension Player {
     /// Plays songs like `seed`, it first: its radio, which Autoplay then keeps going. The song
-    /// that's playing keeps playing, with its radio after it, rather than starting over.
-    func playRadio(from seed: QueueItem) async {
+    /// that's playing keeps playing, with its radio after it, rather than starting over. A radio that comes late,
+    /// something else having been picked since, is dropped. `fillsUpNext`: `seed` was picked and its radio only
+    /// follows it, so it's dropped too once another song plays.
+    func playRadio(from seed: QueueItem, fillsUpNext: Bool = false) async {
         guard let radio else { return }
+        let pick = fillsUpNext ? nil : newPick()
+        func isLate() -> Bool {
+            if let pick { return !isLatest(pick) }
+            return current?.id != seed.id || fade?.isNatural == false   // skipped, it's shown for half the fade yet
+        }
         let songs: RadioSongs
         do {
             songs = try await radio(.song(seed.videoID))
         } catch {
+            guard !isLate() else { return }
             lastError = "Couldn't start \(seed.title) Radio. \(error.localizedDescription)"
             return
         }
-        guard !songs.items.isEmpty else { return }
+        guard !songs.items.isEmpty, !isLate() else { return }
         if current?.videoID == seed.videoID {
             // Mid-fade, it's the song going out: at its end it stays, with its radio after it. One that was skipped has
             // been heard, and the radio starts with it.
@@ -883,7 +911,7 @@ extension Player {
             self.publishNowPlaying(queueChanged: true)
             if self.resumeAfterTopUp, let i = self.index {
                 self.resumeAfterTopUp = false
-                self.start(i + 1, staysPaused: true)
+                self.begin(i + 1, staysPaused: true)
             } else if self.ready?.index != self.nextIndex() {
                 self.prepareNext()
             }
@@ -986,7 +1014,7 @@ extension Player {
     /// Inserts songs right after the current one.
     func playNext(_ items: [QueueItem]) {
         editQueue { $0.insert(contentsOf: items, at: (index ?? -1) + 1) }
-        if index == nil { start(0) }
+        if index == nil { begin(0) }
     }
 
     /// Adds songs after the queued ones, ahead of any Autoplay added.
@@ -995,7 +1023,7 @@ extension Player {
         let after = (index ?? -1) + 1, next = upNext?.id
         let at = queue[after...].firstIndex(where: \.isAutoplay) ?? queue.endIndex
         queue.insert(contentsOf: items, at: at)
-        if index == nil { return start(0) }
+        if index == nil { return begin(0) }
         publishNowPlaying(queueChanged: true)
         if ready == nil || upNext?.id != next {
             prepareNext()   // another song is next, or none was ready
