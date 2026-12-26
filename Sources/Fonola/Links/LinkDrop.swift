@@ -37,9 +37,11 @@ private struct LinkDrop: ViewModifier {
     }
 
     private func drop(_ link: YouTubeLink, _ text: String) {
+        let pick = action == .play ? player.newPick() : nil
         Task {
             do {
                 let target = try await ytm.open(link)
+                if let pick, !player.isLatest(pick) { return }   // something else was picked while it loaded
                 target.perform(target.actions.contains(action) ? action : target.actions[0], on: player) { page in
                     showsNowPlaying?.wrappedValue = false
                     self.page?.wrappedValue = page

@@ -155,6 +155,7 @@ struct SearchPanelRow: View {
         account.searches.add(.item(item))
         if let track = item.track { return TrackActions.play([track], from: track, on: player) }
         if isCurrent { return player.togglePlay() }
+        let pick = player.newPick()
         Task {
             do {
                 let target: LinkTarget
@@ -163,6 +164,7 @@ struct SearchPanelRow: View {
                 case .playlist(let list): target = try await ytm.open(playlist: list.browseID)
                 default: return
                 }
+                guard player.isLatest(pick) else { return }
                 target.perform(.play, on: player) { page?.wrappedValue = $0 }   // an empty one opens
                 started = player.queue.first?.id
             } catch {
