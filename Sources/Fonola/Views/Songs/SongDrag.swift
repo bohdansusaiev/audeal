@@ -13,6 +13,8 @@ import YTMKit
     private(set) static var from: String?
     /// The Up Next row they're being dragged out of, which may also be let go in Up Next, somewhere else.
     private(set) static var queued: QueueItem.ID?
+    /// Whether that row is on the pointer now. A drag doesn't say when it ends, but the mouse is up then.
+    static var isMovingInQueue: Bool { queued != nil && NSEvent.pressedMouseButtons & 1 != 0 }
 
     /// `moves`: rows of the account's own playlist, which may also be let go in it, somewhere else.
     static func provider(_ songs: [Track], from playlist: String?, moves: Bool,

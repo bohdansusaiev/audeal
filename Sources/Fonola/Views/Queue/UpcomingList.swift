@@ -11,6 +11,15 @@ struct UpcomingList: View {
     @Environment(Player.self) private var player
     /// The gap a dragged row is over.
     @State private var gap: Int?
+    @State private var anchor = ListAnchor()
+    @State private var position = ScrollPosition()
+    private static let space = "up-next"
+
+    private struct Playing: Equatable {
+        let index: Int?
+        /// Another one is another queue: it opens at its start, wherever the last one was read.
+        let first: QueueItem.ID?
+    }
 
     init(isScrolled: Binding<Bool> = .constant(false)) { _isScrolled = isScrolled }
 
@@ -52,6 +61,9 @@ struct UpcomingList: View {
                                 .accessibilityAddTraits(.isHeader)
                         }
                         Color.clear.frame(height: 4).id("up-next-anchor")
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: {
+                                anchor.top = $0
+                            }
                     }
                     LazyVStack(spacing: 0) {
                         ForEach(upcoming, id: \.element.id) { i, item in
@@ -92,10 +104,13 @@ struct UpcomingList: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .coordinateSpace(.named(Self.space))
             }
+            .scrollPosition($position)
             .onScrollGeometryChange(for: Bool.self) {
                 $0.contentOffset.y + $0.contentInsets.top > 1
             } action: { isScrolled = $1 }
+            .onScrollGeometryChange(for: ListAnchor.Scroll.self, of: { ListAnchor.Scroll($0) }) { anchor.scroll = $1 }
             .overlay {
                 if upcoming.isEmpty, previous.isEmpty, !player.queue.isEmpty {
                     ContentUnavailableView("Nothing next", systemImage: "list.bullet",
@@ -105,8 +120,14 @@ struct UpcomingList: View {
             .onAppear {
                 if !upcoming.isEmpty { scroller.scrollTo("up-next-anchor", anchor: .top) }
             }
-            .onChange(of: player.index) { _, _ in
-                if !upcoming.isEmpty { scroller.scrollTo("up-next-anchor", anchor: .top) }
+            .onChange(of: Playing(index: player.index, first: player.queue.first?.id)) { old, new in
+                let follows = anchor.follows(isDragging: SongDrag.isMovingInQueue, isNewQueue: old.first != new.first)
+                guard follows, !upcoming.isEmpty else {
+                    // Said, or it goes up a row: SwiftUI makes up for the song that left this stack, not for its
+                    // coming into the one above.
+                    return position.scrollTo(y: anchor.scroll.offset)
+                }
+                withMotion(ListAnchor.motion) { scroller.scrollTo("up-next-anchor", anchor: .top) }
             }
         }
     }

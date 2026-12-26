@@ -10,6 +10,8 @@ struct SyncedLyricLine: View {
     let distance: Int
     let textSize: LyricsTextSize
     var scale: CGFloat = 1
+    /// A click ends it. Not a closure: with one, every line was a new one to SwiftUI at each change.
+    let reading: LyricsReading
     @Environment(Player.self) private var player
 
     var body: some View {
@@ -33,5 +35,6 @@ struct SyncedLyricLine: View {
 
     private func seek() {
         if let start = line.start { player.seek(to: start) }
+        reading.isOn = false
     }
 }
