@@ -110,7 +110,8 @@ final class Player {
     /// Where the volume, Shuffle and Repeat are kept between launches; nil, nowhere (the tests' players).
     @ObservationIgnored private let memory: UserDefaults?
     @ObservationIgnored private var savingVolume: Task<Void, Never>?
-    @ObservationIgnored private let resolve: Resolver
+    /// Where songs' streams come from; those found lately aren't asked for again.
+    @ObservationIgnored private let found: FoundStreams
     @ObservationIgnored private let musicEdge: MusicEdge?
     @ObservationIgnored private let radio: Radio?
     @ObservationIgnored private let report: Report?
@@ -144,6 +145,8 @@ final class Player {
     @ObservationIgnored private var edgeTasks: [[Task<Void, Never>]] = [[], []]
     /// When each deck's stream stops working (`expiresAt`): one paused overnight won't play on.
     @ObservationIgnored private var expiries: [Date?] = [nil, nil]
+    /// The song on each deck, by video id, and whether its stream was played before.
+    @ObservationIgnored private var loaded: [(videoID: String, isReused: Bool)?] = [nil, nil]
     /// Songs passed over in a row because YouTube won't play them.
     @ObservationIgnored private var passedOver = 0
     /// So many and the music stops: something else is wrong.
@@ -157,12 +160,19 @@ final class Player {
     /// That song: a new queue can have it elsewhere.
     @ObservationIgnored private var readySong: String?
     @ObservationIgnored private var preparing: Task<Void, Never>?
+    /// The song asked for (`begin`), while it's found and loaded.
+    @ObservationIgnored private var starting: Task<Void, Never>?
     /// A song that may be played any moment, its stream on its way (`expect`).
-    @ObservationIgnored private var expected: (videoID: String, stream: Task<ResolvedStream, any Error>)?
+    @ObservationIgnored private var expected: String?
     @ObservationIgnored private var fading: Task<Void, Never>?
     /// Bumped on every jump, so a stream that resolves late for an old song is dropped, and Autoplay's songs don't
     /// bring another jump.
-    @ObservationIgnored private var generation = 0 { didSet { resumeAfterTopUp = false } }
+    @ObservationIgnored private var generation = 0 {
+        didSet {
+            resumeAfterTopUp = false
+            starting?.cancel()
+        }
+    }
     /// Counts what people ask to hear: something played, a song picked, a skip. Not songs that follow by themselves.
     @ObservationIgnored private var picks = 0
     @ObservationIgnored private var unshuffled: [QueueItem] = []
@@ -178,7 +188,7 @@ final class Player {
     init(resolve: @escaping Resolver, radio: Radio? = nil, report: Report? = nil, musicEdge: MusicEdge? = nil,
          memory: UserDefaults? = nil) {
         self.memory = memory
-        self.resolve = resolve
+        found = FoundStreams(resolve: resolve)
         self.musicEdge = musicEdge
         self.radio = radio
         self.report = report
@@ -389,18 +399,20 @@ extension Player {
         isPaused = isPaused && staysPaused
         isPlaying = !isPaused
         publishNowPlaying()
+        expected = nil
+        cancelRequests()
         let asked = Date.now
         askedAt = (asked, seconds)
         let song = queue[i]
         devLog("start \(song.logged)")
-        Task { [weak self] in
+        starting = Task { [weak self] in
             guard let self else { return }
             do {
-                let stream = try await self.takeExpected(videoID)
+                let (stream, isReused) = try await self.found.stream(videoID)
                 guard gen == self.generation else { return }
                 devLog(String(format: "resolved in %.2fs: ", Date.now.timeIntervalSince(asked)) + stream.summary)
                 self.passedOver = 0
-                self.load(stream, for: song, on: deck)
+                self.load(stream, for: song, on: deck, isReused: isReused)
                 // Past the mark, it went into History when it got there last time.
                 if seconds > 0, seconds >= min(30, self.duration / 2) { self.reported[deck] = true }
                 let from = self.position   // `seconds`, or where a seek has put the playhead since
@@ -433,27 +445,29 @@ extension Player {
     /// This song may be played any moment (it's chosen in a list, or the last launch left off on it): its stream is
     /// found now, so that Play only has to load it. One at a time, and each only once: nobody else asks for it.
     func expect(_ videoID: String) {
-        guard expected?.videoID != videoID, needsLoad || current?.videoID != videoID,
+        guard expected != videoID, needsLoad || current?.videoID != videoID,
               ready == nil || readySong != videoID else { return }
-        expected?.stream.cancel()
-        expected = (videoID, Task { [resolve] in try await resolve(videoID) })
+        expected = videoID
+        cancelRequests()
+        found.expect(videoID)
     }
 
-    /// The song's stream: the one expected, unless it failed or has run out since.
-    private func takeExpected(_ videoID: String) async throws -> ResolvedStream {
-        let early = expected
-        expected = nil
-        if let early, early.videoID == videoID {
-            if let stream = try? await early.stream.value,
-               stream.expiresAt.map({ $0 > .now.addingTimeInterval(30) }) ?? true { return stream }
-        } else {
-            early?.stream.cancel()
-        }
-        return try await resolve(videoID)
+    /// Requests for songs nobody waits for any more: skipped, or no longer next.
+    private func cancelRequests() {
+        let wanted = [current?.videoID, upNext?.videoID, resolvingPrevious?.videoID, expected]
+        found.cancelRequests(except: Set(wanted.compactMap(\.self)))
+    }
+
+    /// The song has just been downloaded, or its download removed: it plays from somewhere else now.
+    func forgetStream(_ videoID: String) { found.forget(videoID) }
+
+    /// What was found as one account, or before Restricted Mode was turned on, isn't for another.
+    func findStreams(as account: Account) {
+        found.owner = { [weak account] in account.map { [AnyHashable($0.identity), AnyHashable($0.restrictedMode)] } }
     }
 
     /// YouTube won't play this song, whatever comes of the others. Not so offline, or signed out.
-    private static func isRefusal(_ error: any Error) -> Bool {
+    static func isRefusal(_ error: any Error) -> Bool {
         switch error {
         case YTMError.unplayable, YTMError.ageRestricted, YTMError.premiumOnly, YTMError.noAudioStream, YTMError.gone:
             true
@@ -463,7 +477,7 @@ extension Player {
 
     // MARK: - Decks
 
-    private func isExpired(deck n: Int) -> Bool { expiries[n].map { $0 < .now.addingTimeInterval(30) } ?? false }
+    private func isExpired(deck n: Int) -> Bool { FoundStreams.isPast(expiries[n]) }
 
     private func tick(deck n: Int, at time: CMTime) {
         guard n == active, seeking[n] == 0, let item = decks[n].currentItem else { return }
@@ -535,20 +549,25 @@ extension Player {
     }
 
     /// Loads the next song onto the idle deck, silent and paused. Not in a crossfade, which has both decks, nor while
-    /// Previous waits for one: their end does it.
+    /// Previous waits for one: their end does it. One that's there already stays, wherever it is in the queue by now.
     private func prepareNext() {
         topUp()
         guard fade == nil, resolvingPrevious == nil else { return }
+        let deck = 1 - active, gen = generation, n = nextIndex()
+        if let n, let ready, ready.deck == deck, readySong == queue[n].videoID, !isExpired(deck: deck) {
+            self.ready = (n, deck)
+            return
+        }
         preparing?.cancel()
         ready = nil
-        let deck = 1 - active, gen = generation
         clear(deck: deck)
-        guard let n = nextIndex() else { return }
+        cancelRequests()
+        guard let n else { return }
         let next = queue[n], videoID = next.videoID
         preparing = Task { [weak self] in
-            guard let self, let stream = try? await self.resolve(videoID),
+            guard let self, !Task.isCancelled, let (stream, isReused) = try? await self.found.stream(videoID),
                   gen == self.generation, !Task.isCancelled else { return }
-            self.load(stream, for: next, on: deck)
+            self.load(stream, for: next, on: deck, isReused: isReused)
             self.setGains(deck: deck, to: 0)
             self.ready = (n, deck)
             self.readySong = videoID
@@ -562,7 +581,8 @@ extension Player {
         }
     }
 
-    private func load(_ stream: ResolvedStream, for song: QueueItem, on deck: Int) {
+    private func load(_ stream: ResolvedStream, for song: QueueItem, on deck: Int, isReused: Bool) {
+        loaded[deck] = (song.videoID, isReused)
         speech[deck] = song.isEpisode == true
         decks[deck].defaultRate = rate(deck: deck)
         let item: AVPlayerItem
@@ -608,17 +628,22 @@ extension Player {
         findMusicEnd(stream, on: deck)
     }
 
-    /// A stream that won't load. The playing song stops and says why, rather than sitting at 0:00;
-    /// a next song that won't load is let go, to be fetched again when it's due.
+    /// A stream that won't load. The playing song stops and says why, rather than sitting at 0:00, unless a new
+    /// stream may do better than one that was played before; a next song that won't load is let go, to be fetched again
+    /// when it's due.
     private func itemFailed(_ item: ObjectIdentifier, on deck: Int) {
         guard let current = decks[deck].currentItem, ObjectIdentifier(current) == item else { return }
         devLog("deck \(deck) couldn't load: \(current.error?.localizedDescription ?? "no reason given")")
+        let isReused = loaded[deck]?.isReused == true
+        if let song = loaded[deck] { found.forget(song.videoID) }
         if ready?.deck == deck {
             ready = nil
         } else if let fade, deck == fade.toDeck {
             begin(fade.to)   // it's due now
         } else if deck == active, let previous = previousIndex {
             begin(previous, staysPaused: true)
+        } else if deck == active, fade == nil, isReused, let i = index {
+            if isPlaying { begin(i, at: position) } else { needsLoad = true }
         } else if deck == active, fade == nil {
             lastError = current.error?.localizedDescription ?? "This stream won't play."
             isPlaying = false
@@ -631,10 +656,12 @@ extension Player {
     /// a new visitor ID, else HLS). The playing song is fetched again and goes on from where it is, a paused one at
     /// the next Play; a next song is fetched again now.
     private func streamRefused(on deck: Int) {
+        if let song = loaded[deck] { found.forget(song.videoID) }
         if fade != nil { finishFade() }
         if deck == active, let i = index {
             if isPlaying { begin(i, at: position) } else { needsLoad = true }
         } else if ready?.deck == deck {
+            ready = nil
             prepareNext()
         }
     }
@@ -763,6 +790,7 @@ extension Player {
     /// until a download that's slow to come lets go, which froze the app while a song was loading.
     private func clear(deck n: Int) {
         expiries[n] = nil
+        loaded[n] = nil
         live[n] = false
         speech[n] = false
         if n == active {
@@ -853,14 +881,15 @@ extension Player {
         ready = nil
         clear(deck: deck)
         resolvingPrevious = item
+        cancelRequests()
         preparing = Task { [weak self] in
-            let stream = try? await self?.resolve(item.videoID)
+            let answer = try? await self?.found.stream(item.videoID)
             guard let self, gen == self.generation, !Task.isCancelled else { return }
             let i = self.previousIndex
             self.resolvingPrevious = nil
             guard let i else { return self.prepareNext() }
-            guard let stream else { return self.begin(i, staysPaused: true) }   // start says why it won't play
-            self.load(stream, for: item, on: deck)
+            guard let (stream, isReused) = answer else { return self.begin(i, staysPaused: true) }   // it says why not
+            self.load(stream, for: item, on: deck, isReused: isReused)
             self.setGains(deck: deck, to: 0)
             if self.isPlaying { self.crossfade(to: (i, deck), length: length) } else { self.cut(to: (i, deck)) }
         }

@@ -34,6 +34,9 @@ final class Downloads {
     /// Index writes, in order, off the main thread.
     nonisolated static let saving = DispatchQueue(label: "fonola.downloads", qos: .utility)
 
+    /// A song has been downloaded, or its file goes: it plays from somewhere else now.
+    @ObservationIgnored var songChanged: (String) -> Void = { _ in }
+
     @ObservationIgnored private var queue: [String] = []
     @ObservationIgnored private var running: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var loaded = false
@@ -162,6 +165,7 @@ extension Downloads {
         waits = 0
         if index.songs[song.videoID] != nil {
             index.songs[song.videoID] = song
+            songChanged(song.videoID)
         } else {
             trash([song])
         }
@@ -277,8 +281,10 @@ extension Downloads {
         progress = [:]
         tries = [:]
         stopWaiting()
-        trash(Array(index.songs.values))
+        let songs = index.songs.values.filter { $0.file != nil }
+        trash(songs)
         index = DownloadIndex()
+        for song in songs { songChanged(song.videoID) }
     }
 
     /// Takes `index`, with the rows already out, and the songs out of it: one change, and one pass, however many.
@@ -294,6 +300,7 @@ extension Downloads {
         index.removeSongs(ids)
         self.index = index
         self.progress = progress
+        for id in ids { songChanged(id) }
         trash(songs)
         if queue.isEmpty { stopWaiting() } else { pump() }
     }

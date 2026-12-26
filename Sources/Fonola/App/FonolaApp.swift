@@ -77,7 +77,9 @@ struct FonolaApp: App {
         let player = Player(resolve: { try await FonolaApp.stream($0, downloads: downloads) },
                             radio: FonolaApp.radio, report: FonolaApp.report, musicEdge: MusicEdges.find,
                             memory: .standard)
+        downloads.songChanged = { [weak player] in player?.forgetStream($0) }
         let account = Account()
+        player.findStreams(as: account)
         if let database {
             do {
                 if let saved = try database.savedQueue() { player.restore(saved) }

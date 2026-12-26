@@ -44,4 +44,26 @@ extension WindowTests {
             #expect(FakeYouTube.asked.count { $0 == "account/account_menu" } >= 2)
         }
     }
+
+    /// Songs found as one account don't play on for the next.
+    @Test func anotherAccountFindsItsOwnSongs() async throws {
+        try await TestWindow.with(Self.small) { fonola in
+            let asked = Mutex(0)
+            let player = Player(resolve: { _ in
+                asked.withLock { $0 += 1 }
+                return .local(URL(filePath: "/none.mov"), duration: 9, loudnessDb: nil)
+            })
+            player.findStreams(as: fonola.account)
+            for (id, times) in [("a", 1), ("b", 2), ("a", 2)] {
+                player.expect(id)
+                try await Task.sleep(for: .milliseconds(200))
+                #expect(asked.withLock(\.self) == times)
+            }
+            await fonola.account.signOut()
+            try await fonola.settle()
+            player.expect("b")
+            for _ in 0..<200 where asked.withLock(\.self) < 3 { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(asked.withLock(\.self) == 3)
+        }
+    }
 }

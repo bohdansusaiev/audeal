@@ -37,9 +37,13 @@ struct DownloadTests {
         #expect(downloads.index.items.map(\.kind) == [.song])
         #expect(downloads.index.songs == index.songs)
 
+        var changed: [String] = []
+        downloads.songChanged = { changed.append($0) }
         downloads.download(album, tracks: [track])
         downloads.remove(videoID: "T1")
+        #expect(changed.isEmpty, "the album has it still")
         downloads.remove(album)
+        #expect(changed == ["T1"], "it plays from YouTube again")
         #expect(downloads.index.songs.isEmpty)
         #expect(downloads.index.items.isEmpty)
     }
