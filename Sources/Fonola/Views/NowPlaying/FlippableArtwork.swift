@@ -46,6 +46,10 @@ struct FlippableArtwork: View {
         .onChange(of: player.current?.albumID) { _, _ in flipped = false }
     }
 
+    /// Track Info's: with the pointer on the cover, and fading with the rest of Now Playing. Solid, it rode down to the
+    /// player on the cover.
+    static func infoOpacity(isAsked: Bool, arrival: Double) -> Double { isAsked ? arrival : 0 }
+
     private var front: some View {
         Color.clear   // bounds the filled picture, whatever size it flies through
             .overlay { ArtworkView(url: art, fallback: player.current?.artworkURL) }
@@ -62,7 +66,7 @@ struct FlippableArtwork: View {
                         .labelStyle(.iconOnly)
                         .buttonStyle(GlyphButtonStyle(size: 32, onGlass: true))
                         .padding(10)
-                        .opacity(hovering || voiceOver || switchControl ? 1 : 0)
+                        .opacity(Self.infoOpacity(isAsked: hovering || voiceOver || switchControl, arrival: arrival))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovering)
                         .help("Show track, album, and artist details")
                 }

@@ -110,4 +110,10 @@ extension WindowTests {
             #expect(await comes(urls[2]))
         }
     }
+
+    /// The round button on Now Playing's cover fades with the page as the cover flies down to the player.
+    @Test func trackInfoFadesWithNowPlaying() {
+        #expect([1, 0.5, 0].map { FlippableArtwork.infoOpacity(isAsked: true, arrival: $0) } == [1, 0.5, 0])
+        #expect(FlippableArtwork.infoOpacity(isAsked: false, arrival: 1) == 0)
+    }
 }
