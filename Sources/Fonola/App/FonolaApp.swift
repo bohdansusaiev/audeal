@@ -75,7 +75,8 @@ struct FonolaApp: App {
         let downloads = Downloads()
         _downloads = State(initialValue: downloads)
         let player = Player(resolve: { try await FonolaApp.stream($0, downloads: downloads) },
-                            radio: FonolaApp.radio, report: FonolaApp.report, musicEdge: MusicEdges.find)
+                            radio: FonolaApp.radio, report: FonolaApp.report, musicEdge: MusicEdges.find,
+                            memory: .standard)
         let account = Account()
         if let database {
             do {

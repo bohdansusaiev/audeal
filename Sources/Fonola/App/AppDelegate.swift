@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         if !NSApp.isHidden { saveMiniPlayer() }
         player?.noteEpisode()
+        player?.saveVolume()
         do { try database?.saveQueue(player?.saved) } catch { devLog("database: couldn't save the queue: \(error)") }
         downloads?.saveNow()
     }

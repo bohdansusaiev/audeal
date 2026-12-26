@@ -70,6 +70,7 @@ final class Player {
     var sound = SoundSettings.saved { didSet { sound.save(); applySound() } }
     var repeats = Repeat.off {
         didSet {
+            if repeats != oldValue { memory?.set(repeats.rawValue, forKey: "repeat") }
             if repeats == .one, let fade, fade.isNatural, active == fade.fromDeck {
                 leaveFade()   // it was ending: it's the one to repeat
             } else if index == queue.count - 1 {
@@ -79,8 +80,22 @@ final class Player {
     }
     /// Shuffle reorders what's after the current song, or, as something new plays, all its other songs; turning it off
     /// puts the original order back.
-    var isShuffled = false { didSet { if isShuffled != oldValue { reshuffle() } } }
-    var volume: Float = 1 { didSet { applyGains() } }
+    var isShuffled = false {
+        didSet {
+            guard isShuffled != oldValue else { return }
+            memory?.set(isShuffled, forKey: "shuffle")
+            reshuffle()
+        }
+    }
+    /// 0 to 1.
+    var volume: Float = 1 {
+        didSet {
+            let valid = Self.valid(volume)
+            if volume != valid { volume = valid }
+            applyGains()
+            if volume != oldValue { saveVolumeSoon() }
+        }
+    }
     /// Similar music when the queue ends: near its end, songs like its last one join it.
     var autoplay = UserDefaults.standard.object(forKey: "autoplay") as? Bool ?? true {
         didSet {
@@ -92,6 +107,9 @@ final class Player {
     var current: QueueItem? { index.map { queue[$0] } }
     var upNext: QueueItem? { nextIndex().map { queue[$0] } }
 
+    /// Where the volume, Shuffle and Repeat are kept between launches; nil, nowhere (the tests' players).
+    @ObservationIgnored private let memory: UserDefaults?
+    @ObservationIgnored private var savingVolume: Task<Void, Never>?
     @ObservationIgnored private let resolve: Resolver
     @ObservationIgnored private let musicEdge: MusicEdge?
     @ObservationIgnored private let radio: Radio?
@@ -157,12 +175,15 @@ final class Player {
     /// itself (the queue's end, a song that won't load) or hasn't begun since launch: there they play.
     @ObservationIgnored private var isPaused = false
 
-    init(resolve: @escaping Resolver, radio: Radio? = nil, report: Report? = nil, musicEdge: MusicEdge? = nil) {
+    init(resolve: @escaping Resolver, radio: Radio? = nil, report: Report? = nil, musicEdge: MusicEdge? = nil,
+         memory: UserDefaults? = nil) {
+        self.memory = memory
         self.resolve = resolve
         self.musicEdge = musicEdge
         self.radio = radio
         self.report = report
         for n in 0..<2 { install(deck: n) }
+        if let memory { recall(memory) }
         NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -768,6 +789,32 @@ extension Player {
             if deck.rate != 0 { deck.rate = rate(deck: n) }
         }
         publishNowPlaying()
+    }
+
+    /// As the last launch left them. Shuffle only comes on: the queue, still to come, is saved in its shuffled order.
+    private func recall(_ memory: UserDefaults) {
+        if let saved = memory.object(forKey: "volume") as? Double { volume = Float(saved) }
+        isShuffled = memory.bool(forKey: "shuffle")
+        repeats = memory.string(forKey: "repeat").flatMap(Repeat.init) ?? .off
+    }
+
+    private static func valid(_ volume: Float) -> Float { volume.isFinite ? min(max(volume, 0), 1) : 1 }
+
+    /// Once the slider rests, not at each step of it.
+    private func saveVolumeSoon() {
+        guard memory != nil, savingVolume == nil else { return }
+        savingVolume = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            self?.saveVolume()
+        }
+    }
+
+    /// Now, if it has changed since it was last saved: Fonola may be quitting.
+    func saveVolume() {
+        guard let savingVolume else { return }
+        savingVolume.cancel()
+        self.savingVolume = nil
+        memory?.set(Double(volume), forKey: "volume")
     }
 
     /// How fast what's playing goes: songs share one speed, podcasts another.

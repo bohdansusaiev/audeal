@@ -1,5 +1,5 @@
-/// What plays again: nothing, the queue from its start, or the song that's playing.
-enum Repeat: CaseIterable {
+/// What plays again: nothing, the queue from its start, or the song that's playing. Saved by these names.
+enum Repeat: String, CaseIterable {
     case off, all, one
 
     var name: String {
