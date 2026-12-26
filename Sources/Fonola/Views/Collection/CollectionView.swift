@@ -99,7 +99,7 @@ struct CollectionView: View {
             Label("No songs yet", systemImage: "music.note.list")
         } description: {
             Text("""
-                Search below, add a suggestion, or drag songs here from anywhere in fonola. \
+                Search below, add a suggestion, or drag songs here from anywhere in Fonola. \
                 ⇧⌘S saves the song that’s playing.
                 """)
         }

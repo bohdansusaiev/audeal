@@ -32,6 +32,7 @@ final class FakeYouTube: URLProtocol, @unchecked Sendable {
         var unanswered: [String] = []
         var held: String?
         var waiting: [@Sendable () -> Void] = []
+        var failures: [String: Int] = [:]
     }
     private static let state = OSAllocatedUnfairLock(initialState: State())
 
@@ -50,6 +51,8 @@ final class FakeYouTube: URLProtocol, @unchecked Sendable {
         }
         waiting.forEach { $0() }
     }
+    /// The next so many of that request get a 500 ("account/account_menu").
+    static func fail(_ request: String, times: Int) { state.withLock { $0.failures[request] = times } }
     static var unanswered: [String] { state.withLock { $0.unanswered } }
 
     // MARK: URLProtocol
@@ -91,10 +94,13 @@ final class FakeYouTube: URLProtocol, @unchecked Sendable {
         let what = (body["browseId"] ?? body["continuation"] ?? body["query"] ?? body["input"] ?? body["videoId"]
             ?? (body["target"] as? [String: Any]).flatMap { $0["videoId"] ?? $0["playlistId"] }) as? String ?? url.song
         let name = [endpoint, what].compactMap(\.self).joined(separator: " ")
-        let library = state.withLock { state in
+        let (library, fails) = state.withLock { state in
             state.asked.append(name)
-            return state.library
+            let left = state.failures[name] ?? 0
+            if left > 0 { state.failures[name] = left - 1 }
+            return (state.library, left > 0)
         }
+        if fails { return (500, "application/json", Data("{}".utf8)) }
         guard let page = page(endpoint, what ?? "", body["params"] as? String, library),
               let data = try? JSONSerialization.data(withJSONObject: page) else {
             state.withLock { $0.unanswered.append(name) }

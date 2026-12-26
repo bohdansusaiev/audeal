@@ -110,7 +110,9 @@ actor ChallengeSolver {
                     try await load(solving: solving)
                     failedAt = nil
                 } catch {
-                    failedAt = Date()
+                    // No connection, or an answer that never came: worth asking again at the next song, not after the
+                    // wait for a player that can't be read.
+                    if !(error is URLError || error is CancellationError) { failedAt = Date() }
                     throw error
                 }
             }

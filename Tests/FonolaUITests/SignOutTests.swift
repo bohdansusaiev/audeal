@@ -28,4 +28,20 @@ extension WindowTests {
             #expect(account.problem == nil)
         }
     }
+
+    /// YouTube Music now and then answers with a 500. One for the account's name, at launch, called off the playlists and
+    /// Liked Songs on their way too, and nothing asked for them again until the next launch.
+    @Test func oneFailedAnswerAtLaunchLosesNothing() async throws {
+        try await TestWindow.with(Self.small) { fonola in
+            let account = fonola.account, identity = try #require(account.identity)
+            let playlists = account.playlists.count
+            #expect(playlists > 0)
+            FakeYouTube.fail("account/account_menu", times: 1)
+            await account.use(identity, cookies: "SAPISID=test; __Secure-3PAPISID=test")
+            #expect(account.info != nil)
+            #expect(account.playlists.count == playlists)
+            #expect(account.problem == nil, "\(account.problem ?? "")")
+            #expect(FakeYouTube.asked.count { $0 == "account/account_menu" } >= 2)
+        }
+    }
 }

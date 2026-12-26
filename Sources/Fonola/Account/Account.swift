@@ -135,7 +135,13 @@ final class Account {
             // All at once: the playlists and likes needn't wait for the account's name.
             async let loadingPlaylists: Void = retrying("load playlists") { try await self.loadPlaylists() }
             async let loadingLiked: Void = retrying("load Liked Songs") { try await self.loadLiked() }
-            let info = try await ytm.account()
+            let answer = await accountInfo()
+            if case .failure(YTMError.signedOut) = answer { throw YTMError.signedOut }
+            if case .failure = answer {   // the way out would call them off
+                await loadingLiked
+                await loadingPlaylists
+            }
+            let info = try answer.get()
             guard !Task.isCancelled else { return }
             self.info = info
             library.refresh(olderThan: Self.libraryAge)

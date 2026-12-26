@@ -44,6 +44,18 @@ import Testing
         #expect(prepared.kept.isEmpty)
     }
 
+    /// Play pressed before Wi-Fi was back: for ten minutes no song reached the account's history, though it was online
+    /// again a second later. Only a player that can't be read is left alone for that long.
+    @Test func offlineForAMomentIsTriedAgainAtOnce() async throws {
+        let prepared = Prepared(FakePlayer.script(functions: 5))
+        defer { prepared.remove() }
+        FakePlayer.isOffline.withLock { $0 = true }
+        defer { FakePlayer.isOffline.withLock { $0 = false } }
+        await #expect(throws: URLError.self) { try await prepared.solver.signatureTimestamp() }
+        FakePlayer.isOffline.withLock { $0 = false }
+        #expect(try await prepared.solver.signatureTimestamp() == 20788)
+    }
+
     /// `BENCH=1`: how much memory a player as large as YouTube's takes, and how much of it stays.
     /// `PLAYER=<file>` prepares that one instead.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["BENCH"] != nil)) func memoryBench() async throws {
@@ -87,6 +99,7 @@ private struct Prepared {
 /// Answers for the player version and its script, which turns `n` around and puts a `!` after `sig`.
 private final class FakePlayer: URLProtocol, @unchecked Sendable {
     static let current = OSAllocatedUnfairLock(initialState: Data())
+    static let isOffline = OSAllocatedUnfairLock(initialState: false)
 
     static func script(functions: Int, more: String = "") -> String {
         let padding = (0..<functions).map { i in
@@ -115,6 +128,10 @@ private final class FakePlayer: URLProtocol, @unchecked Sendable {
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
     override func startLoading() {
+        if Self.isOffline.withLock(\.self) {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let isVersion = request.url?.path == "/iframe_api"
         let data = isVersion ? Data("'/s/player/0e2e0e2e/'".utf8) : Self.current.withLock(\.self)
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
