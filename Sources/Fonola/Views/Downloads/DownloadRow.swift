@@ -23,7 +23,9 @@ struct DownloadRow: View {
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
                     let size = downloads.size(of: item)
-                    if let share = downloads.progress(of: item) {
+                    if downloads.isWaiting(item) {
+                        Text("Waiting")
+                    } else if let share = downloads.progress(of: item) {
                         ProgressView(value: share)
                             .controlSize(.small)
                             .frame(width: 120)

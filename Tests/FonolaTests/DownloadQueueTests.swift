@@ -42,8 +42,9 @@ struct DownloadQueueTests {
             await downloads.load()
             downloads.remove(videoID: "a")
             try await wait { downloads.problem != nil }
-            #expect(downloads.problem?.contains("“a”") == true && downloads.problem?.contains(folder.lastPathComponent) == true)
-            #expect(downloads.problemTitle == "Couldn't Move to the Trash")
+            #expect(downloads.problem?.contains("“a”") == true)
+            #expect(downloads.problem?.contains(folder.lastPathComponent) == true, "where the file is")
+            #expect(downloads.problemTitle == "Couldn’t Move to the Trash")
         }
     }
 
@@ -106,7 +107,8 @@ struct DownloadQueueTests {
             let ids = (0..<count).map { "song number \($0)" }
             var index = DownloadIndex()
             for id in ids {
-                index.songs[id] = DownloadedSong(videoID: id, title: id, artist: "", file: URL(filePath: "/nowhere/\(id)"))
+                index.songs[id] = DownloadedSong(videoID: id, title: id, artist: "",
+                                                 file: URL(filePath: "/nowhere/\(id)"))
             }
             index.items = [DownloadItem(id: "VL1", kind: .playlist, title: "", subtitle: "", videoIDs: ids)]
             return (0..<3).map { _ in
@@ -152,7 +154,8 @@ struct DownloadQueueTests {
                     try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
                     try Data([1]).write(to: file.appending(path: "fetched.mp4"))
                 }
-                try FileManager.default.setAttributes([.creationDate: Date.now - age, .modificationDate: Date.now - age],
+                let date = Date.now - age
+                try FileManager.default.setAttributes([.creationDate: date, .modificationDate: date],
                                                       ofItemAtPath: file.path)
             }
             for name in ["fonola-download-1", "fonola-edge-1.mp4"] { try make(name, age: 60) }
