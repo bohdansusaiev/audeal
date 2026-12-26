@@ -29,17 +29,19 @@ extension WindowTests {
         try await TestWindow.with(Self.small, animates: true) { fonola in
             try await fonola.press("Song 1", on: "songs")
             try await fonola.ask(["nowPlaying": true])
+            let hidden = fonola.scrollViews.filter { fonola.opacity($0.layer) < 0.01 }
             try await fonola.press("Track Info")
             try await Task.sleep(for: .milliseconds(700))
-            let tabs = try #require(fonola.infoTabs), place = tabs.convert(tabs.bounds, to: nil)
+            weak let card = hidden.first { fonola.opacity($0.layer) > 0.9 }
+            let place = try #require(card.map { $0.convert($0.bounds, to: nil) }, "the card's, in sight now")
             NotificationCenter.default.post(name: .devUI, object: nil, userInfo: ["nowPlaying": false])
             for _ in 0..<40 {
                 try await Task.sleep(for: .milliseconds(10))
-                guard let tabs = fonola.infoTabs else { break }
-                let now = tabs.convert(tabs.bounds, to: nil)
+                guard let card, card.window != nil else { break }
+                let now = card.convert(card.bounds, to: nil)
                 #expect(abs(now.midX - place.midX) < 1 && abs(now.midY - place.midY) < 1, "at \(now), from \(place)")
             }
-            #expect(fonola.opacity(fonola.infoTabs?.layer) < 0.01, "it's gone from sight with the page")
+            #expect(card?.window == nil || fonola.opacity(card?.layer) < 0.01, "it's gone from sight with the page")
         }
     }
 
@@ -67,6 +69,22 @@ extension WindowTests {
         }
     }
 
+    /// A click on one of the album's songs in the song's info plays the album from there; it used to go into Up Next.
+    @Test func aSongInTheSongsInfoPlays() async throws {
+        try await TestWindow.with(Self.small) { fonola in
+            var song = QueueItem(videoID: "song1", title: "Song 1", artist: "Artist")
+            song.albumID = "MPREb_1"
+            fonola.player.play([song])
+            try await fonola.ask(["nowPlaying": true])
+            try await fonola.press("Track Info")
+            try await fonola.press("Album")
+            #expect(fonola.player.queue.count == 1)
+            try await fonola.press("4, Keep Yourself Alive")
+            #expect(fonola.player.current?.title.hasPrefix("Keep Yourself Alive") == true)
+            #expect(fonola.player.index == 3 && fonola.player.queue.count == 4, "the whole album, from there")
+        }
+    }
+
     /// The first mood's page, given up on for the second's, isn't Home failing.
     @Test func aSecondMoodBeforeTheFirstHasLoaded() async throws {
         try await TestWindow.with(Self.small) { fonola in
@@ -86,15 +104,6 @@ extension WindowTests {
 }
 
 private extension TestWindow {
-    /// Track, Album, Artist.
-    var infoTabs: NSSegmentedControl? {
-        func find(_ view: NSView) -> NSSegmentedControl? {
-            (view as? NSSegmentedControl).flatMap { $0.label(forSegment: 0) == "Track" ? $0 : nil }
-                ?? view.subviews.lazy.compactMap(find).first
-        }
-        return window.contentView.flatMap(find)
-    }
-
     /// How much of a layer shows through all those it's in; none for one that isn't there.
     func opacity(_ layer: CALayer?, onScreen: Bool = false) -> Float {
         guard var one = onScreen ? layer?.presentation() ?? layer : layer else { return 0 }
@@ -105,10 +114,7 @@ private extension TestWindow {
 
     /// The tall scroll views that aren't see-through, the sidebar's aside.
     var pagesInSight: Int {
-        func scrollViews(_ view: NSView) -> [NSScrollView] {
-            (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
-        }
-        return scrollViews(window.contentView!)
+        scrollViews
             .filter { $0.frame.height > 400 && $0.frame.width > 500 && opacity($0.layer) > 0.01 }.count
     }
 }
