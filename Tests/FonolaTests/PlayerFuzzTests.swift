@@ -407,8 +407,10 @@ private struct Broken: Error, CustomStringConvertible { let description: String 
             try rule(index == queue.count - 1 && player.repeats == .off
                      && (skips || seen.clock + since + 0.6 > length(current)),
                      "the music stops only at the queue's end")
+            skips = true   // Autoplay's songs may be on their way still: they play once they're here
         } else if current.id == before.id {
-            let loops = player.repeats == .all && queue.count == 1, ended = skips && player.position == 0
+            // Alone in the queue, a song follows itself; so it does in a fade begun before Repeat was changed.
+            let loops = queue.count == 1 && (player.repeats == .all || player.fade != nil), ended = skips && player.position == 0
             let again = player.repeats == .one && (skips || seen.clock + since + 0.6 > length(current))
             try rule(player.position > seen.position - 0.05 || loops || again || ended, "the playhead doesn't jump back")
         } else if current.id != wanted {
