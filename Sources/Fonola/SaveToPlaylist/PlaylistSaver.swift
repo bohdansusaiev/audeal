@@ -28,6 +28,10 @@ final class PlaylistSaver {
     @ObservationIgnored weak var undoManager: UndoManager? {
         didSet { undoManager?.levelsOfUndo = 30 }
     }
+    /// What shapes a playlist: YouTube Music, but for tests.
+    @ObservationIgnored var editing: any PlaylistEditing = ytm
+    /// Per playlist, its page's changes on their way: they go on after the page is left.
+    @ObservationIgnored private var pageEdits: [String: PlaylistEdits] = [:]
     @ObservationIgnored private var scope = ""
     @ObservationIgnored private unowned let account: Account
 
@@ -108,6 +112,23 @@ final class PlaylistSaver {
         show(change)
         if change.canUndo { registerUndo(of: .add, songs, playlist, named: String(localized: "Add to Playlist")) }
         return playlist
+    }
+
+    func edits(of browseID: String) -> PlaylistEdits {
+        if let edits = pageEdits[browseID] { return edits }
+        let edits = PlaylistEdits(account: account, client: editing)
+        pageEdits[browseID] = edits
+        return edits
+    }
+
+    /// A page's own Undo step. It's kept here, as the undo manager doesn't keep the page, and does nothing once another
+    /// account is in use.
+    func registerUndo(named name: String?, _ undo: @escaping @MainActor () -> Void) {
+        let owner = account.identity
+        undoManager?.registerUndo(withTarget: self) { saver in
+            if saver.account.identity == owner { undo() }
+        }
+        if let name { undoManager?.setActionName(name) }
     }
 
     /// Songs the playlist's own page took out itself (`PlaylistSongs`): the checkmarks and count keep up, and the

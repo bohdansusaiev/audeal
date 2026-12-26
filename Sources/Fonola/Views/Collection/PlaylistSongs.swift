@@ -76,7 +76,11 @@ final class PlaylistSongs {
     private(set) var card: PlaylistCard?
     /// Goes up when a change is refused: the page loads again, to show what YouTube Music has.
     private(set) var reloads = 0
+    /// The page's songs were asked for after this: on opening it, or as it last loaded again.
+    @ObservationIgnored private(set) var asked = ContinuousClock.now
     @ObservationIgnored private weak var account: Account?
+    /// The changes on their way to YouTube Music, whichever page of the playlist they were made on.
+    @ObservationIgnored private var edits: PlaylistEdits?
 
     var canShape: Bool { playlist != nil }
 
@@ -97,20 +101,18 @@ final class PlaylistSongs {
     var sort: PlaylistSort? {
         get { chosenSort }
         set {
-            guard !isSorting, let playlist else { return }
+            guard !isSorting, let playlist, let edits else { return }
             sortsByLikes = false
             rebuildDisplayed()
             guard let newValue, newValue != chosenSort else { return }
             isSorting = true
+            let sorting = edits.send("sort \(playlist.browseID)", from: self) {
+                try await edits.client.sortPlaylist(newValue)
+                devLog("sorted \(playlist.browseID): \(newValue.title)")
+            }
             Task {
-                do {
-                    try await ytm.sortPlaylist(newValue)
-                    sortReload = reloads + 1
-                    devLog("sorted \(playlist.browseID): \(newValue.title)")
-                } catch {
-                    isSorting = false
-                    account?.fail("sort \(playlist.browseID)", error)
-                }
+                guard await sorting.value else { return isSorting = false }
+                sortReload = reloads + 1
                 reloads += 1
             }
         }
@@ -118,7 +120,7 @@ final class PlaylistSongs {
 
     /// A sort is ready only after the refreshed rows have landed.
     func finishedLoading(revision: Int) {
-        guard let sortReload, revision >= sortReload else { return }
+        guard let sortReload, revision >= sortReload, edits?.isBusy != true else { return }
         self.sortReload = nil
         isSorting = false
     }
@@ -126,10 +128,30 @@ final class PlaylistSongs {
     /// The page as loaded so far. The account's own playlist can be shaped once all of it is here (`complete`):
     /// Move to Bottom goes past songs not loaded yet.
     func show(_ tracks: [Track], of page: CollectionPage, browseID: String, account: Account, complete: Bool) {
-        if self.tracks != tracks { self.tracks = tracks }   // the same again draws nothing
         describe(page, browseID: browseID)
         self.account = account
-        playlist = complete && tracks.allSatisfy { $0.setVideoID != nil } ? card : nil
+        edits = card == nil ? nil : account.saver.edits(of: browseID)
+        let entries = tracks.compactMap(\.setVideoID), canShape = complete && entries.count == tracks.count
+        guard edits?.show(self, entries: canShape ? entries : nil) != false else { return }
+        if self.tracks != tracks { self.tracks = tracks }   // the same again draws nothing
+        playlist = canShape ? card : nil
+    }
+
+    func loadAgain() {
+        asked = .now
+        reloads += 1
+    }
+
+    /// Offers to take a change back, on the playlist's page as it is then: this one may be closed by that time.
+    private func offerUndo(named name: String? = nil, _ undo: @escaping @MainActor (PlaylistSongs) -> Void) {
+        account?.saver.registerUndo(named: name) { [self] in
+            if let shown = edits?.shown, shown.canShape { undo(shown) } else { undo(self) }
+        }
+    }
+
+    /// The songs' entries as they are now: Undo, or a menu opened a while ago, can know them by older ids.
+    private func entries(of songs: [Track]) -> Set<String> {
+        Set(songs.compactMap(\.setVideoID).map { edits?.current($0) ?? $0 })
     }
 
     /// Edit Details' Save: whatever changed goes to YouTube Music, the name through the account, so the sidebar
@@ -172,14 +194,117 @@ final class PlaylistSongs {
     /// playlist's order.
     func move(_ songs: [Track], before successor: Track?, named name: String = String(localized: "Move")) {
         guard canMove else { return }
-        let moving = Set(songs.compactMap(\.setVideoID))
-        guard successor.flatMap(\.setVideoID).map(moving.contains) != true else { return }
+        let moving = entries(of: songs), next = successor.flatMap { entries(of: [$0]).first }
+        guard next.map(moving.contains) != true else { return }
         var order = tracks.filter { !moving.contains($0.setVideoID ?? "") }
-        let at = successor.flatMap { s in order.firstIndex { $0.setVideoID == s.setVideoID } } ?? order.endIndex
+        let at = next.flatMap { next in order.firstIndex { $0.setVideoID == next } } ?? order.endIndex
         order.insert(contentsOf: tracks.filter { moving.contains($0.setVideoID ?? "") }, at: at)
         reorder(to: order, named: name)
     }
 
+    /// Shows `order` (the same songs) and sends the moves that make it; Undo goes back the same way. Only the entries'
+    /// ids are kept for that, not a copy of the list.
+    private func reorder(to order: [Track], named name: String) {
+        guard isManual, let playlist, let edits, order != tracks else { return }
+        let before = tracks.compactMap(\.setVideoID)
+        tracks = order
+        offerUndo(named: name) { own in
+            own.reorder(to: own.tracks.arranged(as: edits.current(before)), named: name)
+        }
+        edits.send("move in \(playlist.browseID)", from: self) { [self] in
+            try await edits.arrange(playlist.browseID, as: tracks.compactMap(\.setVideoID))
+        }
+    }
+
+    // MARK: Taking out
+
+    /// Takes the songs out, those entries alone; the banner offers Undo, which puts them back where they were.
+    func remove(_ songs: [Track]) {
+        guard let playlist, let edits else { return }
+        let going = entries(of: songs)
+        let gone = tracks.filter { going.contains($0.setVideoID ?? "") }.uniqued(by: \.setVideoID)
+        guard !gone.isEmpty else { return }
+        let before = tracks.compactMap(\.setVideoID)
+        tracks.removeAll { going.contains($0.setVideoID ?? "") }
+        account?.saver.took(gone.map(QueueItem.init), outOf: playlist)
+        offerUndo(named: String(localized: "Remove from Playlist")) { $0.putBack(gone, into: before) }
+        edits.send("remove from \(playlist.browseID)", from: self) {
+            // Put back just before, a song has its new entry only now.
+            let leaving = gone.withEntries(edits.entry)
+            try await edits.client.removePlaylistEntries(playlist.browseID, leaving)
+            edits.removed(Set(leaving.compactMap(\.setVideoID)))
+            devLog("removed \(gone.count) from \(playlist.browseID)")
+        }
+    }
+
+    /// Songs put in from the page (dragged, or a suggestion's +): they show at once, just before `next` (nil: at
+    /// the end), and YouTube Music catches up behind: in at its end, then moved there. Songs it already has stay
+    /// out, as YouTube Music skips them. ⌘Z takes them out again.
+    func add(_ songs: [Track], before next: Track?) {
+        guard let playlist, let edits else { return }
+        let here = Set(tracks.map(\.videoID))
+        let coming = songs.uniqued(by: \.videoID).filter { !here.contains($0.videoID) }.map { song in
+            var song = song
+            song.setVideoID = nil   // until YouTube Music names the entry
+            return song
+        }
+        guard !coming.isEmpty else { return }
+        let wasManual = canMove
+        let at = next.flatMap { next in tracks.firstIndex { $0.setVideoID == next.setVideoID } } ?? tracks.count
+        tracks.insert(contentsOf: coming, at: at)
+        account?.saver.put(coming.map(QueueItem.init), backInto: playlist)
+        edits.send("put songs into \(playlist.browseID)", from: self) { [self] in
+            let ids = coming.map(\.videoID)
+            let entries = try await edits.client.addPlaylistEntries(playlist.browseID, videoIDs: ids)
+            guard entries.count == ids.count else { throw PlaylistEdits.Unnamed() }
+            edits.added(entries)
+            let named = Dictionary(zip(ids, entries)) { first, _ in first }
+            tracks = tracks.map { song in
+                guard song.setVideoID == nil, let entry = named[song.videoID] else { return song }
+                var song = song
+                song.setVideoID = entry
+                return song
+            }
+            // YouTube Music has them at its end; here they're wherever they were let go (or moved since).
+            if wasManual, canMove {
+                try await edits.arrange(playlist.browseID, as: tracks.compactMap(\.setVideoID))
+            } else {
+                edits.reloadWhenDone()
+            }
+            devLog("put \(entries.count) songs into \(playlist.browseID)")
+            offerUndo { own in
+                let added = Set(edits.current(entries))
+                own.remove(own.tracks.filter { added.contains($0.setVideoID ?? "") })
+            }
+        }
+    }
+
+    /// Undo of a removal: the songs show at once where they were in `order`. YouTube Music gets them at its end, then
+    /// there. If it doesn't say what their new entries are, or has an order of its own, the page loads again.
+    private func putBack(_ songs: [Track], into order: [String]) {
+        guard let playlist, let edits else { return }
+        // Not what's here: a removal that was refused.
+        let here = Set(tracks.compactMap(\.setVideoID))
+        let coming = songs.withEntries(edits.current).filter { !here.contains($0.setVideoID ?? "") }
+            .withEntries(edits.placeholder)
+        guard !coming.isEmpty else { return }
+        let wasManual = isManual
+        tracks = (tracks + coming).arranged(as: edits.current(order))
+        account?.saver.put(coming.map(QueueItem.init), backInto: playlist)
+        offerUndo { $0.remove(coming) }
+        edits.send("put back in \(playlist.browseID)", from: self) { [self] in
+            let entries = try await edits.client.addPlaylistEntries(playlist.browseID, videoIDs: coming.map(\.videoID))
+            guard entries.count == coming.count else { throw PlaylistEdits.Unnamed() }
+            edits.added(entries)
+            for (id, entry) in zip(coming.compactMap(\.setVideoID), entries) { edits.name(id, entry) }
+            tracks = tracks.withEntries(edits.entry)
+            guard wasManual else { return edits.reloadWhenDone() }
+            try await edits.arrange(playlist.browseID, as: tracks.compactMap(\.setVideoID))
+        }
+    }
+}
+
+extension PlaylistSongs {
     /// One place up: just before the song above the first of them.
     func moveUp(_ songs: [Track]) {
         guard let first = firstIndex(of: songs), first > 0 else { return }
@@ -193,7 +318,7 @@ final class PlaylistSongs {
     }
 
     func moveToTop(_ songs: [Track]) {
-        let moving = Set(songs.compactMap(\.setVideoID))
+        let moving = entries(of: songs)
         move(songs, before: tracks.first { !moving.contains($0.setVideoID ?? "") },
              named: String(localized: "Move to Top"))
     }
@@ -206,135 +331,13 @@ final class PlaylistSongs {
         canMove && (lastIndex(of: songs).map { $0 + 1 < tracks.count } ?? false)
     }
 
-    /// Shows `order` (the same songs) and sends the moves that make it; Undo goes back the same way.
-    private func reorder(to order: [Track], named name: String) {
-        guard isManual, let playlist, order != tracks else { return }
-        let before = tracks
-        tracks = order
-        account?.saver.undoManager?.registerUndo(withTarget: self) { $0.reorder(to: before, named: name) }
-        account?.saver.undoManager?.setActionName(name)
-        let moves = YTMClient.moves(from: before.compactMap(\.setVideoID), to: order.compactMap(\.setVideoID))
-        Task {
-            do {
-                try await ytm.movePlaylistEntries(playlist.browseID, moves)
-                devLog("moved \(moves.count) in \(playlist.browseID)")
-            } catch {
-                refused("move in \(playlist.browseID)", error)
-            }
-        }
-    }
-
-    // MARK: Taking out
-
-    /// Takes the songs out, those entries alone; the banner offers Undo, which puts them back where they were.
-    func remove(_ songs: [Track]) {
-        guard let playlist else { return }
-        let going = Set(songs.compactMap(\.setVideoID))
-        let gone = tracks.filter { going.contains($0.setVideoID ?? "") }
-        guard !gone.isEmpty else { return }
-        let before = tracks
-        tracks.removeAll { going.contains($0.setVideoID ?? "") }
-        account?.saver.took(gone.map(QueueItem.init), outOf: playlist)
-        account?.saver.undoManager?.registerUndo(withTarget: self) { $0.putBack(gone, into: before) }
-        account?.saver.undoManager?.setActionName(String(localized: "Remove from Playlist"))
-        Task {
-            do {
-                try await ytm.removePlaylistEntries(playlist.browseID, gone)
-                devLog("removed \(gone.count) from \(playlist.browseID)")
-            } catch {
-                refused("remove from \(playlist.browseID)", error)
-            }
-        }
-    }
-
-    /// Songs put in from the page (dragged, or a suggestion's +): they show at once, just before `next` (nil: at
-    /// the end), and YouTube Music catches up behind: in at its end, then moved there. Songs it already has stay
-    /// out, as YouTube Music skips them. ⌘Z takes them out again.
-    func add(_ songs: [Track], before next: Track?) {
-        guard let playlist else { return }
-        let coming = songs.uniqued(by: \.videoID).filter { song in !tracks.contains { $0.videoID == song.videoID } }
-            .map { song in
-                var song = song
-                song.setVideoID = nil   // until YouTube Music names the entry
-                return song
-            }
-        guard !coming.isEmpty else { return }
-        let wasManual = canMove
-        let at = next.flatMap { next in tracks.firstIndex { $0.setVideoID == next.setVideoID } } ?? tracks.count
-        tracks.insert(contentsOf: coming, at: at)
-        account?.saver.put(coming.map(QueueItem.init), backInto: playlist)
-        Task {
-            do {
-                let entries = try await ytm.addPlaylistEntries(playlist.browseID, videoIDs: coming.map(\.videoID))
-                guard entries.count == coming.count else { return reloads += 1 }
-                for (song, entry) in zip(coming, entries) {
-                    if let row = tracks.firstIndex(where: { $0.setVideoID == nil && $0.videoID == song.videoID }) {
-                        tracks[row].setVideoID = entry
-                    }
-                }
-                // YouTube Music has them at its end; here they're wherever they were let go (or moved since).
-                let order = tracks.compactMap(\.setVideoID)
-                let moves = YTMClient.moves(from: order.filter { !entries.contains($0) } + entries, to: order)
-                if wasManual, canMove, !moves.isEmpty { try await ytm.movePlaylistEntries(playlist.browseID, moves) }
-                devLog("put \(entries.count) songs into \(playlist.browseID), \(moves.count) moves")
-                if !wasManual || !canMove { reloads += 1 }
-                account?.saver.undoManager?.registerUndo(withTarget: self) { own in
-                    own.remove(own.tracks.filter { entries.contains($0.setVideoID ?? "") })
-                }
-            } catch {
-                refused("put songs into \(playlist.browseID)", error)
-            }
-        }
-    }
-
-    /// Undo of a removal: the songs go back in, at the end, then where they were in `order`. If YouTube Music
-    /// doesn't say what their new entries are, they stay at the end and the page loads again to show them.
-    private func putBack(_ songs: [Track], into order: [Track]) {
-        guard let playlist else { return }
-        account?.saver.put(songs.map(QueueItem.init), backInto: playlist)
-        let wasManual = isManual
-        account?.saver.undoManager?.registerUndo(withTarget: self) { $0.remove(songs) }
-        Task {
-            do {
-                let entries = try await ytm.addPlaylistEntries(playlist.browseID, videoIDs: songs.map(\.videoID))
-                guard entries.count == songs.count else { return reloads += 1 }
-                guard wasManual, isManual else { return reloads += 1 }
-                let renamed = Dictionary(uniqueKeysWithValues: zip(songs.compactMap(\.setVideoID), entries))
-                let restored = order.map { song in
-                    var song = song
-                    song.setVideoID = song.setVideoID.map { renamed[$0] ?? $0 }
-                    return song
-                }
-                let added = tracks + songs.enumerated().map { n, song in
-                    var song = song
-                    song.setVideoID = entries[n]
-                    return song
-                }
-                let moves = YTMClient.moves(from: added.compactMap(\.setVideoID), to: restored.compactMap(\.setVideoID))
-                tracks = restored
-                try await ytm.movePlaylistEntries(playlist.browseID, moves)
-            } catch {
-                refused("put back in \(playlist.browseID)", error)
-            }
-        }
-    }
-
-    // MARK: -
-
-    private func refused(_ what: String, _ error: any Error) {
-        account?.fail(what, error)
-        reloads += 1
-    }
-}
-
-extension PlaylistSongs {
     private func firstIndex(of songs: [Track]) -> Int? {
-        let ids = Set(songs.compactMap(\.setVideoID))
+        let ids = entries(of: songs)
         return tracks.firstIndex { ids.contains($0.setVideoID ?? "") }
     }
 
     private func lastIndex(of songs: [Track]) -> Int? {
-        let ids = Set(songs.compactMap(\.setVideoID))
+        let ids = entries(of: songs)
         return tracks.lastIndex { ids.contains($0.setVideoID ?? "") }
     }
 
