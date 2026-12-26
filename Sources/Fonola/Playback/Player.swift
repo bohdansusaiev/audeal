@@ -483,7 +483,7 @@ extension Player {
     /// there once that's back.
     private func stop(for error: (any Error)?, isOffline: Bool, passesOver: Bool = false) {
         let wasPlaying = isPlaying
-        lastError = error?.localizedDescription ?? "This stream won't play."
+        lastError = error?.localizedDescription ?? "This stream won’t play."
         isPlaying = false
         needsLoad = true
         decks[active].pause()
@@ -1017,7 +1017,7 @@ extension Player {
             songs = try await radio(.song(seed.videoID))
         } catch {
             guard !isLate() else { return }
-            lastError = "Couldn't start \(seed.title) Radio. \(error.localizedDescription)"
+            lastError = "Couldn’t start \(seed.title) Radio. \(error.localizedDescription)"
             return
         }
         guard !songs.items.isEmpty, !isLate() else { return }
