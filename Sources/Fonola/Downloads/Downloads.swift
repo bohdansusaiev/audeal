@@ -24,6 +24,7 @@ final class Downloads {
     private static let limit = 2
     private let indexURL: URL
     private let outside: Outside
+    private let launch = Date.now
     /// The one write of the index that waits; it takes the index as it is by then.
     @ObservationIgnored private var saveWaiting: Task<Void, Never>?
     @ObservationIgnored private var saveFailed = false
@@ -38,6 +39,7 @@ final class Downloads {
     /// What a download needs from outside the app, which the tests stand in for.
     struct Outside: Sendable {
         typealias Progress = @Sendable (Double) -> Void
+        var temporary = URL.temporaryDirectory
         var song: @Sendable (SongDownload, @escaping Progress) async throws -> DownloadedSong = {
             try await $0.run(client: ytm, progress: $1)
         }
@@ -309,6 +311,9 @@ final class Downloads {
     func load() async {
         guard !loaded else { return }
         loaded = true
+        Task(priority: .utility) { [launch, folder = outside.temporary] in
+            await TemporaryLeftovers.remove(from: folder, olderThan: launch)
+        }
         index = await Self.readIndex(from: indexURL)
         let pending = Self.unique(index.items.flatMap(\.videoIDs).filter { index.songs[$0]?.file == nil })
         queue += pending

@@ -140,6 +140,35 @@ struct DownloadQueueTests {
             #expect(gone.withLock(\.self) == ["a.m4a", "c.m4a"])
         }
     }
+
+    // MARK: Leftovers
+
+    /// A download Fonola was ended in left its song in the temporary folder for good.
+    @Test func leftoversOfInterruptedDownloadsGo() async throws {
+        try await withFolder { folder in
+            func make(_ name: String, age: TimeInterval) throws {
+                let file = folder.appending(path: name)
+                if name.contains(".") { try Data([1]).write(to: file) } else {
+                    try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+                    try Data([1]).write(to: file.appending(path: "fetched.mp4"))
+                }
+                try FileManager.default.setAttributes([.creationDate: Date.now - age, .modificationDate: Date.now - age],
+                                                      ofItemAtPath: file.path)
+            }
+            for name in ["fonola-download-1", "fonola-edge-1.mp4"] { try make(name, age: 60) }
+            let kept = ["fonola-download-2", "fonola-edge-2.mp4", "my-fonola-download-3", "fonola-downloads",
+                        "fonola-index.json", "Fonola-edge-4.mp4", "other.mp4"]
+            for name in kept { try make(name, age: name.contains("2") ? -60 : 60) }
+            var outside = Downloads.Outside()
+            outside.temporary = folder
+            await Downloads(indexURL: folder.appending(path: "none.json"), outside: outside).load()
+            func left() throws -> Set<String> {
+                Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)).subtracting(["none.json"])
+            }
+            try await wait { (try? left().count) == kept.count }
+            #expect(try left() == Set(kept))
+        }
+    }
 }
 
 // MARK: - What the tests share
