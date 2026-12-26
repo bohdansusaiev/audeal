@@ -46,6 +46,57 @@ struct DownloadQueueTests {
             #expect(downloads.problemTitle == "Couldn't Move to the Trash")
         }
     }
+
+    // MARK: Saving
+
+    /// Each song that came wrote the whole index anew.
+    @Test func manySongsAreOneWriteOrTwo() async throws {
+        try await withFolder { folder in
+            let written = OSAllocatedUnfairLock(initialState: [DownloadIndex]())
+            var outside = downloading(into: folder)
+            outside.write = { index, _ in written.withLock { $0.append(index) } }
+            let downloads = Downloads(indexURL: folder.appending(path: "downloads.json"), outside: outside)
+            downloads.download((1...40).map { track("\($0)") })
+            try await wait { downloads.progress.isEmpty }
+            #expect(downloads.index.songs.values.count { $0.file != nil } == 40)
+            Downloads.saving.sync {}   // the last one goes in at once, not after the wait
+            let all = written.withLock(\.self)
+            #expect(all.last == downloads.index)
+            #expect(all.count <= 3, "\(all.count) writes")
+        }
+    }
+
+    @Test func quittingWritesWhatWaits() async throws {
+        try await withFolder { folder in
+            let url = folder.appending(path: "downloads.json")
+            var outside = Downloads.Outside()
+            outside.song = { _, _ in
+                try await Task.sleep(for: .seconds(3600))
+                throw CancellationError()
+            }
+            let downloads = Downloads(indexURL: url, outside: outside)
+            downloads.download(track("a"))
+            downloads.saveNow()
+            #expect(DownloadIndex.read(from: url) == downloads.index)
+            #expect(downloads.index.songs.count == 1)
+            downloads.removeAll()
+        }
+    }
+
+    /// Choosing Download for many songs changed the list once for each.
+    @Test func manySongsAreOneChange() async throws {
+        try await withFolder { folder in
+            let downloads = Downloads(indexURL: folder.appending(path: "downloads.json"),
+                                      outside: downloading(into: folder))
+            let changes = changes(of: downloads)
+            downloads.download(["a", "b", "a", "c"].map(track))
+            #expect(changes.withLock(\.self) == 1)
+            #expect(downloads.index.items.map(\.id) == ["c", "b", "a"], "the newest first, as one by one")
+            downloads.download(["c", "d"].map(track))
+            #expect(downloads.index.items.map(\.id) == ["d", "c", "b", "a"], "one already here stays")
+            try await wait { downloads.progress.isEmpty }
+        }
+    }
 }
 
 // MARK: - What the tests share
@@ -79,6 +130,36 @@ extension DownloadQueueTests {
         let url = folder.appending(path: "downloads.json")
         try index.write(to: url)
         return url
+    }
+
+    /// Counts how often the index changes from now on.
+    func changes(of downloads: Downloads) -> OSAllocatedUnfairLock<Int> {
+        let changes = OSAllocatedUnfairLock(initialState: 0)
+        count(changes, of: downloads)
+        return changes
+    }
+
+    private func count(_ changes: OSAllocatedUnfairLock<Int>, of downloads: Downloads) {
+        withObservationTracking { _ = downloads.index } onChange: {
+            changes.withLock { $0 += 1 }
+            MainActor.assumeIsolated { count(changes, of: downloads) }
+        }
+    }
+
+    /// Every song asked for comes at once, unless `fails` says otherwise.
+    func downloading(into folder: URL,
+                     fails: @escaping @Sendable (String) throws -> Void = { _ in }) -> Downloads.Outside {
+        var outside = Downloads.Outside()
+        outside.trash = { _ in }
+        outside.song = { job, _ in
+            try fails(job.song.videoID)
+            var song = job.song
+            song.file = folder.appending(path: "\(song.videoID).m4a")
+            try Data([1]).write(to: song.file!)
+            song.size = 1
+            return song
+        }
+        return outside
     }
 
     func wait(for done: () -> Bool) async throws {

@@ -203,6 +203,7 @@ struct FonolaApp: App {
         appDelegate.player = player
         appDelegate.database = database
         appDelegate.account = account
+        appDelegate.downloads = downloads
         appDelegate.updates = updates
         appDelegate.openWindow = openWindow
         #if DEBUG

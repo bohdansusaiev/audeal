@@ -39,7 +39,7 @@ struct SongsMenu: View {
         if tracks.allSatisfy({ downloads.contains($0.videoID) }) {
             tracks.forEach { downloads.remove(videoID: $0.videoID) }
         } else {
-            for track in tracks { downloads.download(track) }   // one already here stays as it is
+            downloads.download(tracks)   // one already here stays as it is
         }
     }
 

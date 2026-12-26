@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var player: Player?
     var database: AppDatabase?
     var account: Account?
+    var downloads: Downloads?
     var updates: UpdateChecker?
     var openWindow: OpenWindowAction?
     private var covering: Task<Void, Never>?
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !NSApp.isHidden { saveMiniPlayer() }
         player?.noteEpisode()
         do { try database?.saveQueue(player?.saved) } catch { devLog("database: couldn't save the queue: \(error)") }
+        downloads?.saveNow()
     }
 
     /// Half a minute with no window in view (covered, minimised, another Space): the covers kept for scrolling go.

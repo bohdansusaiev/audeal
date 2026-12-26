@@ -8,7 +8,7 @@ import YTMKit
 /// time; a removed download's files go to the Trash, never straight out.
 @MainActor @Observable
 final class Downloads {
-    private(set) var index = DownloadIndex() { didSet { save() } }
+    private(set) var index = DownloadIndex() { didSet { saveSoon() } }
     /// Songs queued (0) or downloading, by video id: the share fetched.
     private(set) var progress: [String: Double] = [:]
     /// Why the last download failed, or what a removal left behind, for an alert.
@@ -24,6 +24,9 @@ final class Downloads {
     private static let limit = 2
     private let indexURL: URL
     private let outside: Outside
+    /// The one write of the index that waits; it takes the index as it is by then.
+    @ObservationIgnored private var saveWaiting: Task<Void, Never>?
+    @ObservationIgnored private var saveFailed = false
     /// Index writes, in order, off the main thread.
     nonisolated static let saving = DispatchQueue(label: "fonola.downloads", qos: .utility)
 
@@ -34,6 +37,11 @@ final class Downloads {
 
     /// What a download needs from outside the app, which the tests stand in for.
     struct Outside: Sendable {
+        typealias Progress = @Sendable (Double) -> Void
+        var song: @Sendable (SongDownload, @escaping Progress) async throws -> DownloadedSong = {
+            try await $0.run(client: ytm, progress: $1)
+        }
+        var write: @Sendable (DownloadIndex, URL) throws -> Void = { try $0.write(to: $1) }
         var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     }
 
@@ -107,32 +115,41 @@ final class Downloads {
     // MARK: - Downloading
 
     /// A song on its own: a row of its own.
-    func download(_ track: Track) {
-        guard !index.items.contains(where: { $0.id == track.videoID && $0.kind == .song }) else { return }
-        index.items.insert(DownloadItem(id: track.videoID, kind: .song, title: track.title,
-                                        subtitle: track.artists.map(\.name).joined(separator: ", "),
-                                        artworkURL: track.thumbnails.url(atLeast: 120), videoIDs: [track.videoID]),
-                           at: 0)
-        enqueue([track])
+    func download(_ track: Track) { download([track]) }
+
+    /// Songs on their own, a row each. One that has its row already stays as it is.
+    func download(_ tracks: [Track]) {
+        var index = self.index
+        let here = Set(index.items.filter { $0.kind == .song }.map(\.id))
+        let new = tracks.uniqued(by: \.videoID).filter { !here.contains($0.videoID) }
+        guard !new.isEmpty else { return }
+        let rows = new.map { track in
+            DownloadItem(id: track.videoID, kind: .song, title: track.title,
+                         subtitle: track.artists.map(\.name).joined(separator: ", "),
+                         artworkURL: track.thumbnails.url(atLeast: 120), videoIDs: [track.videoID])
+        }
+        index.items.insert(contentsOf: rows.reversed(), at: 0)   // the newest first
+        enqueue(new, in: index)
     }
 
     /// An album or a playlist, whole: one row listing `tracks`, the ones not here yet queued.
     func download(_ item: DownloadItem, tracks: [Track]) {
         guard !contains(item: item.id) else { return }
-        var item = item
+        var item = item, index = self.index
         item.videoIDs = Self.unique(tracks.map(\.videoID))
         index.items.insert(item, at: 0)
-        enqueue(tracks)
+        enqueue(tracks, in: index)
     }
 
-    private func enqueue(_ tracks: [Track]) {
-        var songs = index.songs, progress = self.progress
-        for track in tracks where songs[track.videoID] == nil {
-            songs[track.videoID] = DownloadedSong(track)
+    /// Takes `index`, with the rows that list `tracks`, and queues those not here yet: one change, however many.
+    private func enqueue(_ tracks: [Track], in index: DownloadIndex) {
+        var index = index, progress = self.progress
+        for track in tracks where index.songs[track.videoID] == nil {
+            index.songs[track.videoID] = DownloadedSong(track)
             queue.append(track.videoID)
             progress[track.videoID] = 0
         }
-        index.songs = songs
+        self.index = index
         self.progress = progress
         pump()
     }
@@ -147,10 +164,10 @@ final class Downloads {
             }
             let job = SongDownload(song: song, albumArtist: albumArtist(of: song), folder: DownloadFolder.current,
                                    lyrics: savesLyrics)
-            let began = Date.now
+            let began = Date.now, download = outside.song
             running[id] = Task {
                 do {
-                    let done = try await job.run(client: ytm) { share in
+                    let done = try await download(job) { share in
                         Task { @MainActor in self.advance(id, to: share) }
                     }
                     let took = Date.now.timeIntervalSince(began)
@@ -177,13 +194,13 @@ final class Downloads {
         } else {
             trash([song])   // removed while it downloaded
         }
-        pump()
+        goOn()
     }
 
     private func failed(_ id: String, _ error: any Error) {
         running[id] = nil
         progress[id] = nil
-        defer { pump() }
+        defer { goOn() }
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
         devLog("download of \(loggedSong(index.songs[id]?.title, id)) failed: \(error)")
         if let song = index.songs[id] {
@@ -191,6 +208,12 @@ final class Downloads {
         }
         // Mostly it passes (offline, a server error, a full disk): it stays listed, and downloads at the next launch.
         if Self.isFinal(error) { index.removeSong(id) }
+    }
+
+    /// After a song: the next one, or with none left, the index is saved without waiting.
+    private func goOn() {
+        pump()
+        if running.isEmpty, queue.isEmpty { save() }
     }
 
     /// One alert at a time: the first stays until it's closed.
@@ -303,11 +326,12 @@ final class Downloads {
         for item in index.items where item.kind == .playlist {
             guard let tracks = try? await Self.tracks(of: item.id),
                   let at = index.items.firstIndex(where: { $0.id == item.id }) else { continue }
+            var index = self.index
             let had = Set(index.items[at].videoIDs)
             let added = tracks.filter { !had.contains($0.videoID) }
             guard !added.isEmpty else { continue }
             index.items[at].videoIDs = Self.unique(index.items[at].videoIDs + added.map(\.videoID))
-            enqueue(added)
+            enqueue(added, in: index)
             devLog("downloads: \(added.count) new in \(item.id)")   // its ID, not its name
         }
     }
@@ -335,9 +359,36 @@ final class Downloads {
         return album.map(\.subtitle).flatMap { $0.isEmpty ? nil : $0 } ?? song.artist
     }
 
+    // MARK: - Saving
+
+    /// Songs come one after another and the index is written whole: at most one write waits, for the changes that come
+    /// in the meantime too.
+    private func saveSoon() {
+        guard saveWaiting == nil else { return }
+        saveWaiting = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { self?.save() }
+        }
+    }
+
     private func save() {
-        let index = self.index, url = indexURL
-        Self.saving.async { try? index.write(to: url) }
+        saveWaiting?.cancel()
+        (saveWaiting, saveFailed) = (nil, false)
+        let index = self.index, url = indexURL, write = outside.write
+        Self.saving.async { [weak self] in
+            do { try write(index, url) } catch {
+                Task { @MainActor in
+                    devLog("downloads: couldn't save the index: \(error.localizedDescription)")
+                    self?.saveFailed = true   // the next change writes it, or quitting
+                }
+            }
+        }
+    }
+
+    /// At quit: what isn't written yet is, before this returns.
+    func saveNow() {
+        if saveWaiting != nil || saveFailed { save() }
+        Self.saving.sync {}
     }
 
     private static func unique(_ ids: [String]) -> [String] {

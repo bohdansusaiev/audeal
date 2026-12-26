@@ -69,7 +69,7 @@ struct DownloadIndex: Codable, Equatable, Sendable {
     func write(to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.outputFormatting = .sortedKeys
         try encoder.encode(self).write(to: url, options: .atomic)
     }
 }
