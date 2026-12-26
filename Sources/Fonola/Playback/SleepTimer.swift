@@ -28,8 +28,8 @@ final class SleepTimer {
         }
     }
 
-    private func fire() {
-        if player.isPlaying { player.togglePlay() }
+    func fire() {
+        player.pause()
         countdown = nil
         minutes = 0
     }

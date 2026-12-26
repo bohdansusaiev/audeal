@@ -115,6 +115,11 @@ import YTMKit
                         completion: .contentProcessed { _ in connection.cancel() })
     }
 
+    /// Whether some of the song on `deck` didn't come because nobody answered.
+    func hasLostConnection(on deck: Int) -> Bool {
+        decks[deck].map { failures.contains("\($0.name) false") } ?? false
+    }
+
     /// A segment of the song served as `name` that didn't come. googlevideo refusing it (an HTTP status) has
     /// `YTMClient` find a way round, then the song's deck fetch it again; no answer at all (offline) is left to
     /// AVPlayer, which waits and asks again.

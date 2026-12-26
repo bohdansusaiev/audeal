@@ -22,7 +22,7 @@ extension Player {
         }
         on(center.togglePlayPauseCommand) { $0.togglePlay() }
         on(center.playCommand) { if !$0.isPlaying { $0.togglePlay() } }
-        on(center.pauseCommand) { if $0.isPlaying { $0.togglePlay() } }
+        on(center.pauseCommand) { $0.pause() }
         // In a podcast the keys move within it, as in Apple's Podcasts.
         on(center.nextTrackCommand) { $0.stepForward.action() }
         on(center.previousTrackCommand) { $0.stepBack.action() }

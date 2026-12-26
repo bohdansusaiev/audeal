@@ -28,6 +28,14 @@ final class Player {
         let isNatural: Bool
     }
 
+    /// How long a lost connection is put up with.
+    struct Patience {
+        /// The pauses before the next song is asked for again, while the current one plays.
+        var retries: [Duration] = [.seconds(5), .seconds(15), .seconds(45)]
+        /// Music that stopped goes on by itself for so many seconds; back later, it would startle.
+        var outage: TimeInterval = 600
+    }
+
     @ObservationIgnored let nowPlayingQueue = NowPlayingQueue(center: .default())
     private(set) var queue: [QueueItem] = []
     private(set) var index: Int?
@@ -171,10 +179,17 @@ final class Player {
         didSet {
             resumeAfterTopUp = false
             starting?.cancel()
+            resuming?.cancel()
         }
     }
     /// Counts what people ask to hear: something played, a song picked, a skip. Not songs that follow by themselves.
-    @ObservationIgnored private var picks = 0
+    @ObservationIgnored private var picks = 0 { didSet { hasResumed = false } }
+    @ObservationIgnored private let connection: Connection
+    @ObservationIgnored private let patience: Patience
+    /// The music stopped for want of a connection, and goes on when it's back (`resumeWhenBack`).
+    @ObservationIgnored private var resuming: Task<Void, Never>?
+    /// It has gone on by itself, and nothing's been heard since: it doesn't try again.
+    @ObservationIgnored private var hasResumed = false
     @ObservationIgnored private var unshuffled: [QueueItem] = []
     /// When the current song was asked for, and from where, until it's heard.
     @ObservationIgnored private var askedAt: (time: Date, position: Double)?
@@ -186,8 +201,10 @@ final class Player {
     @ObservationIgnored private var isPaused = false
 
     init(resolve: @escaping Resolver, radio: Radio? = nil, report: Report? = nil, musicEdge: MusicEdge? = nil,
-         memory: UserDefaults? = nil) {
+         memory: UserDefaults? = nil, connection: Connection = .shared, patience: Patience = Patience()) {
         self.memory = memory
+        self.connection = connection
+        self.patience = patience
         found = FoundStreams(resolve: resolve)
         self.musicEdge = musicEdge
         self.radio = radio
@@ -199,6 +216,13 @@ final class Player {
         ) { [weak self] note in
             let ended = ObjectIdentifier(note.object as AnyObject)
             MainActor.assumeIsolated { self?.itemEnded(ended) }
+        }
+        NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let item = ObjectIdentifier(note.object as AnyObject)
+            let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? any Error
+            MainActor.assumeIsolated { self?.itemBrokeOff(item, error) }
         }
         registerRemoteCommands()
         OpusServer.shared.refused = { [weak self] deck in self?.streamRefused(on: deck) }
@@ -277,6 +301,7 @@ extension Player {
 
     func togglePlay() {
         guard let i = index else { return }
+        hasResumed = false
         if needsLoad { return begin(i, at: position) }
         if fade != nil { finishFade() }
         if !isPlaying, isExpired(deck: active) { return begin(index ?? i, at: position) }
@@ -286,6 +311,12 @@ extension Player {
         if isPlaying { decks[active].play() } else { decks[active].pause() }
         if !isPlaying { noteEpisode() }
         publishNowPlaying()
+    }
+
+    /// Pause, never Play. Music that a lost connection stopped stays off too when that's back.
+    func pause() {
+        resuming?.cancel()
+        if isPlaying { togglePlay() }
     }
 
     func next() {
@@ -434,11 +465,35 @@ extension Player {
                     self.passedOver += 1
                     return self.begin(next, staysPaused: true, passesOver: true)
                 }
-                self.lastError = error.localizedDescription
-                self.isPlaying = false
-                self.needsLoad = true
-                self.publishNowPlaying()
+                self.stop(for: error, isOffline: Connection.isLost(error), passesOver: passesOver)
             }
+        }
+    }
+
+    /// The playing song can't go on: the music stops and says why. If only the connection is gone, it goes on from
+    /// there once that's back.
+    private func stop(for error: (any Error)?, isOffline: Bool, passesOver: Bool = false) {
+        let wasPlaying = isPlaying
+        lastError = error?.localizedDescription ?? "This stream won't play."
+        isPlaying = false
+        needsLoad = true
+        decks[active].pause()
+        position = clock   // as it stopped, if nobody was looking
+        publishNowPlaying()
+        if isOffline, wasPlaying { resumeWhenBack(passesOver: passesOver) }
+    }
+
+    /// Once, soon enough, and only if nobody has paused, played or picked anything since: each calls it off.
+    private func resumeWhenBack(passesOver: Bool) {
+        guard !hasResumed else { return }
+        let stopped = Date.now, pick = picks
+        resuming?.cancel()
+        resuming = connection.whenBack { [weak self] in
+            guard let self, self.isLatest(pick), self.needsLoad, let i = self.index,
+                  Date.now.timeIntervalSince(stopped) < self.patience.outage else { return }
+            devLog("the connection is back, and so is the music")
+            self.hasResumed = true
+            self.begin(i, at: self.position, staysPaused: true, passesOver: passesOver)
         }
     }
 
@@ -490,6 +545,7 @@ extension Player {
         if isHeard, let askedAt {
             devLog(String(format: "playing after %.2fs", Date.now.timeIntervalSince(askedAt.time)))
             self.askedAt = nil
+            hasResumed = false
             if let was = OutputBuffer.lengthen() { devLog("audio cycle \(was) → \(OutputBuffer.frames) frames") }
         }
         if let total = length(of: item), total != duration {
@@ -565,7 +621,7 @@ extension Player {
         guard let n else { return }
         let next = queue[n], videoID = next.videoID
         preparing = Task { [weak self] in
-            guard let self, !Task.isCancelled, let (stream, isReused) = try? await self.found.stream(videoID),
+            guard let self, !Task.isCancelled, let (stream, isReused) = await self.findNext(videoID),
                   gen == self.generation, !Task.isCancelled else { return }
             self.load(stream, for: next, on: deck, isReused: isReused)
             self.setGains(deck: deck, to: 0)
@@ -577,6 +633,20 @@ extension Player {
                 await self.decks[deck].seek(to: CMTime(seconds: from, preferredTimescale: 600))
             } else {
                 self.skipLeadingSilence(stream, on: deck, index: n)
+            }
+        }
+    }
+
+    /// The next song's stream. Where the connection fails, it's tried again while the current song plays; refused, the
+    /// song says so when it's due.
+    private func findNext(_ videoID: String) async -> (stream: ResolvedStream, isReused: Bool)? {
+        var pauses = patience.retries[...]
+        while true {
+            do { return try await found.stream(videoID) } catch {
+                guard !Task.isCancelled, Connection.isLost(error), let pause = pauses.popFirst() else { return nil }
+                devLog("next song: no connection, trying again in \(pause)")
+                try? await Task.sleep(for: pause)
+                if Task.isCancelled { return nil }
             }
         }
     }
@@ -631,9 +701,11 @@ extension Player {
     /// A stream that won't load. The playing song stops and says why, rather than sitting at 0:00, unless a new
     /// stream may do better than one that was played before; a next song that won't load is let go, to be fetched again
     /// when it's due.
-    private func itemFailed(_ item: ObjectIdentifier, on deck: Int) {
-        guard let current = decks[deck].currentItem, ObjectIdentifier(current) == item else { return }
-        devLog("deck \(deck) couldn't load: \(current.error?.localizedDescription ?? "no reason given")")
+    private func itemFailed(_ item: ObjectIdentifier, on deck: Int, _ reason: (any Error)? = nil) {
+        guard let current = decks[deck].currentItem, ObjectIdentifier(current) == item,
+              deck != active || !needsLoad else { return }   // it's stopped already
+        let error = reason ?? current.error, isOffline = self.isOffline(error, on: deck)
+        devLog("deck \(deck) couldn't load: \(error?.localizedDescription ?? "no reason given")")
         let isReused = loaded[deck]?.isReused == true
         if let song = loaded[deck] { found.forget(song.videoID) }
         if ready?.deck == deck {
@@ -642,14 +714,24 @@ extension Player {
             begin(fade.to)   // it's due now
         } else if deck == active, let previous = previousIndex {
             begin(previous, staysPaused: true)
-        } else if deck == active, fade == nil, isReused, let i = index {
+        } else if deck == active, fade == nil, isReused, !isOffline, let i = index {
             if isPlaying { begin(i, at: position) } else { needsLoad = true }
         } else if deck == active, fade == nil {
-            lastError = current.error?.localizedDescription ?? "This stream won't play."
-            isPlaying = false
-            needsLoad = true
-            publishNowPlaying()
+            stop(for: error, isOffline: isOffline)
         }
+    }
+
+    /// A song that was playing couldn't go on to its end.
+    private func itemBrokeOff(_ item: ObjectIdentifier, _ error: (any Error)?) {
+        if let deck = decks.indices.first(where: { holds(item, on: $0) }) { itemFailed(item, on: deck, error) }
+    }
+
+    /// Whether a deck's song failed for want of a connection. AVFoundation says so in many ways, and of a song that
+    /// `OpusServer` hands it, not at all.
+    private func isOffline(_ error: (any Error)?, on deck: Int) -> Bool {
+        if let error, Connection.isLost(error) { return true }
+        if (decks[deck].currentItem?.asset as? AVURLAsset)?.url.isFileURL == true { return false }
+        return !connection.isOnline || OpusServer.shared.hasLostConnection(on: deck)
     }
 
     /// googlevideo stopped giving a deck's song partway (`OpusServer`, which has had `YTMClient` find a way round:
