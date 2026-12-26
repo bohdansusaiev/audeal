@@ -24,7 +24,10 @@ final class PlaylistSaver {
     /// Song-and-playlist pairs with an edit on its way: a second click on any of them waits for it.
     @ObservationIgnored private var pending: Set<String> = []
     /// The main window's: Edit ▸ Undo and the banner's Undo take changes back through it.
-    @ObservationIgnored weak var undoManager: UndoManager?
+    /// It keeps the last 30: without an end, a key held down on a long playlist would fill the memory.
+    @ObservationIgnored weak var undoManager: UndoManager? {
+        didSet { undoManager?.levelsOfUndo = 30 }
+    }
     @ObservationIgnored private var scope = ""
     @ObservationIgnored private unowned let account: Account
 
