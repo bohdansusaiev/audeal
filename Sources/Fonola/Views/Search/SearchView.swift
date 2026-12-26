@@ -140,7 +140,7 @@ struct SearchView: View {
         let beside = Set(songs.map(\.id))
         let results = found.filter { !beside.contains($0.id) }
         if context.filter != nil, !hits.isEmpty, !results.isEmpty {
-            Text("YouTube Music").font(.title.bold())
+            Text("YouTube Music").font(.title.bold()).accessibilityAddTraits(.isHeader)
         }
         hitSections(results)
         if let continuation = pages.continuation {

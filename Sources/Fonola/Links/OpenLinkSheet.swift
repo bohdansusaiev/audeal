@@ -34,7 +34,9 @@ struct OpenLinkSheet: View {
                 Spacer()
                 ForEach(buttons.reversed(), id: \.self) { action in
                     if action == buttons.first {
-                        Button(action.title) { perform(action) }.keyboardShortcut(.defaultAction)
+                        Button(action.title) { perform(action) }
+                            .keyboardShortcut(.defaultAction)
+                            .buttonStyle(.prominent)
                     } else {
                         Button(action.title) { perform(action) }
                     }

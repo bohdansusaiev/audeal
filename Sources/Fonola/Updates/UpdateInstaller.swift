@@ -11,7 +11,7 @@ struct UpdateInstaller: Sendable {
     /// Fetches a release asset. Injected by tests; the app downloads from GitHub.
     var download: @Sendable (URL) async throws -> Data = { url in
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw GitHubRefused() }
         return data
     }
 

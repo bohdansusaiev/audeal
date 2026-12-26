@@ -8,7 +8,7 @@ struct SleepTimerMenu: View {
         Menu {
             SleepTimerPicker(timer: timer).pickerStyle(.inline).labelsHidden()
         } label: {
-            MenuRowLabel(title: "Sleep timer") {
+            MenuRowLabel(title: "Sleep Timer") {
                 if let ends = timer.ends {
                     // `ends` passes a moment before the timer fires (longer after sleep): a range
                     // running backwards would trap.

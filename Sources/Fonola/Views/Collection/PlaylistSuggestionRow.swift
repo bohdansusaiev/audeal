@@ -22,10 +22,10 @@ struct PlaylistSuggestionRow: View {
             Text(track.album?.name ?? "")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(track.duration.map { Duration.seconds(Int($0)).formatted(.time(pattern: .minuteSecond)) } ?? "")
+            Text(track.duration.map(timeText) ?? "")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(width: 44, alignment: .trailing)
+                .frame(minWidth: 44, alignment: .trailing)
             Button("Preview \(track.title)", systemImage: "play.fill") {
                 TrackActions.play([track], from: track, on: player)
             }

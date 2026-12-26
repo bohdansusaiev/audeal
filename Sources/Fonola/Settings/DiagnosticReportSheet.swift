@@ -46,6 +46,7 @@ struct DiagnosticReportSheet: View {
                     if copied { Label("Copied", systemImage: "checkmark") } else { Text("Copy") }
                 }
                 .keyboardShortcut(.defaultAction)
+                .buttonStyle(.prominent)
             }
         }
         .padding(20)

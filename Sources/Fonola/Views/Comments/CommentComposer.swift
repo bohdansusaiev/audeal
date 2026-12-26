@@ -26,7 +26,7 @@ struct CommentComposer: View {
             } else if page == nil || page?.createParams != nil || comments.replyTarget != nil {
                 CommentBox(comments: comments, isReady: page != nil)
             } else {
-                Text("You can't comment on this song.")
+                Text("You can’t comment on this song.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

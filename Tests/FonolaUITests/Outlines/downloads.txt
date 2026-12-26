@@ -1,9 +1,8 @@
 Heading "Downloads"
-RadioGroup "Filter"
-  RadioButton "All" = 1
-  RadioButton "Songs" = 0
-  RadioButton "Albums" = 0
-  RadioButton "Artists" = 0
-  RadioButton "Playlists" = 0
+CheckBox "All" = 1
+CheckBox "Songs" = 0
+CheckBox "Albums" = 0
+CheckBox "Artists" = 0
+CheckBox "Playlists" = 0
 PopUpButton "Sort by" = Recently downloaded
 MenuButton

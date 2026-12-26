@@ -36,7 +36,7 @@ struct LyricsPanel: View {
             default:
                 unavailable("No lyrics for this song", systemImage: "quote.bubble",
                             description: Text(source == .youTubeMusic
-                                              ? "YouTube Music doesn't have them yet."
+                                              ? "YouTube Music doesn’t have them yet."
                                               : "Neither YouTube Music nor LRCLib has them yet."))
             }
         }

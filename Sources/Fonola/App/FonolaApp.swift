@@ -125,7 +125,7 @@ struct FonolaApp: App {
                 .onChange(of: account.recentlyPlayedScope, initial: true, scopeRecentlyPlayed)
                 .environment(updates)
                 .task { await load() }
-                .alert("Couldn't Download", isPresented: $downloads.showsProblem, presenting: downloads.problem) { _ in
+                .alert("Couldn’t Download", isPresented: $downloads.showsProblem, presenting: downloads.problem) { _ in
                     Button("OK", role: .cancel) {}
                 } message: { Text($0) }
         }

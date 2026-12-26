@@ -14,7 +14,7 @@ struct UpdateStatus: View {
                 if updates.isChecking {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button("OK", action: close).keyboardShortcut(.defaultAction)
+                    Button("OK", action: close).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
                 }
             }
         }
@@ -26,7 +26,7 @@ struct UpdateStatus: View {
         } else if updates.checkError == nil {
             "Fonola is up to date"
         } else {
-            "Couldn't check for updates"
+            "Couldn’t check for updates"
         }
     }
 

@@ -31,7 +31,7 @@ struct CommentList: View {
                             .frame(height: 1)
                             .onAppear { visibleCount += step }
                     } else if comments.loadingMoreFailed {
-                        Button("Couldn't load more comments. Try Again", action: loadMore)
+                        Button("Couldn’t load more comments. Try Again", action: loadMore)
                             .buttonStyle(.plain)
                             .pointingHand()
                             .font(.callout)

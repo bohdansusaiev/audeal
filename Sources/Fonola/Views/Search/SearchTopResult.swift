@@ -10,7 +10,7 @@ struct SearchTopResult: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Top result").font(.title.bold())
+            Text("Top result").font(.title.bold()).accessibilityAddTraits(.isHeader)
             if let top, let track = top.track {
                 Button {
                     foundBySearch?.add(.item(top))

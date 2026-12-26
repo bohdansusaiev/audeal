@@ -40,6 +40,7 @@ struct PlaylistDetailsForm: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Save", action: save)
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.prominent)
                     .disabled(trimmed(name).isEmpty)
             }
         }

@@ -155,7 +155,7 @@ struct UpNextRow: View {
                 .lineLimit(1)
                 Spacer(minLength: 0)
                 if let duration = song.duration {
-                    Text(Duration.seconds(duration), format: .time(pattern: .minuteSecond))
+                    Text(widgetTime(duration))
                         .font(.system(size: 11.5))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.65))

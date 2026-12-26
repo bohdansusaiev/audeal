@@ -12,7 +12,7 @@ enum Keychain {
         let status: OSStatus
 
         var errorDescription: String? {
-            "macOS didn't let Fonola open your saved YouTube session. It's still there: unlock your login keychain in "
+            "macOS didn’t let Fonola open your saved YouTube session. It’s still there: unlock your login keychain in "
                 + "Keychain Access, then open Fonola again."
         }
     }

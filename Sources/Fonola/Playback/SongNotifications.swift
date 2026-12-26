@@ -33,7 +33,7 @@ enum SongNotifications {
         guard available else { return "Notifications need Fonola.app; this build runs without one." }
         do {
             let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
-            return allowed ? nil : "Fonola isn't allowed to notify. Turn it on in System Settings › Notifications."
+            return allowed ? nil : "Fonola isn’t allowed to notify. Turn it on in System Settings › Notifications."
         } catch {
             return error.localizedDescription
         }

@@ -316,7 +316,7 @@ extension ArtworkInfoSheet {
                         }
                         Spacer(minLength: 6)
                         if let duration = track.duration {
-                            Text(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
+                            Text(timeText(duration))
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }

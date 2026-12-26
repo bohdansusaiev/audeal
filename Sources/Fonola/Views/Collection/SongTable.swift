@@ -129,8 +129,7 @@ struct SongTable: View {
     /// A date over its songs, as tall as a row: a lazy stack of uneven heights guesses wrong as it scrolls.
     private func heading(_ title: String) -> some View {
         Text(title)
-            .font(.title3.bold())
-            .foregroundStyle(.secondary)
+            .font(.title.bold())
             .padding(.horizontal, 10)
             .padding(.bottom, 6)
             .frame(maxWidth: .infinity, minHeight: rowHeight, maxHeight: rowHeight, alignment: .bottomLeading)

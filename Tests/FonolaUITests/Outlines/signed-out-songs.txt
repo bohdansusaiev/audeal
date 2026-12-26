@@ -6,8 +6,7 @@ StaticText = 0 songs · 0 min
 Button "Play"
 Button "Shuffle"
 MenuButton
-StaticText = Group
-PopUpButton "Group" = None
+PopUpButton "Group by" = None
 Button "Home"
 Button "Explore"
 StaticText = Your library

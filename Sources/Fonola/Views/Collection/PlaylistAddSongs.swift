@@ -49,7 +49,7 @@ struct PlaylistAddSongs: View {
     private var suggestionsHeading: some View {
         HStack(alignment: .bottom, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Suggestions").font(.title3.bold())
+                Text("Suggestions").font(.title.bold()).accessibilityAddTraits(.isHeader)
                 Text(seed.map { "Because you’re playing \($0)" }
                      ?? String(localized: "Based on the songs in this playlist"))
                     .font(.caption)

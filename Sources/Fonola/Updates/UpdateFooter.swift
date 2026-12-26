@@ -15,16 +15,16 @@ struct UpdateFooter: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
                 Button("Update Later", action: close).keyboardShortcut(.cancelAction)
-                Button("Update Now", action: updates.install).keyboardShortcut(.defaultAction)
+                Button("Update Now", action: updates.install).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
             case .installing:
                 ProgressView().controlSize(.small)
                 Text("Installing v\(release.version)…").font(.callout).foregroundStyle(.secondary)
                 Spacer()
             case .failed(let reason):
-                Text("Couldn't update. \(reason)").font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                Text("Couldn’t update. \(reason)").font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
                 Button("Open Release Page", action: updates.openReleasePage)
-                Button("Close", action: close).keyboardShortcut(.defaultAction)
+                Button("Close", action: close).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
             }
         }
     }

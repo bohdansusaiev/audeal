@@ -29,6 +29,7 @@ struct NewPlaylistSheet: View {
                     Text("Unlisted").tag(PlaylistPrivacy.unlisted)
                     Text("Public").tag(PlaylistPrivacy.public)
                 }
+                .tint(.primary)
             }
         }
         .formStyle(.grouped)

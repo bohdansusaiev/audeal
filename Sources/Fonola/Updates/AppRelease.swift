@@ -27,7 +27,7 @@ struct AppRelease: Sendable, Equatable {
         var request = URLRequest(url: releasesURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw GitHubRefused() }
         return try latest(from: data)
     }
 
@@ -57,4 +57,9 @@ struct AppRelease: Sendable, Equatable {
 
         var version: String { tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName }
     }
+}
+
+/// GitHub was reached, but didn't give what was asked for.
+struct GitHubRefused: LocalizedError {
+    var errorDescription: String? { String(localized: "GitHub didn’t answer. Try again later.") }
 }

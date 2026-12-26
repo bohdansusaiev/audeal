@@ -37,7 +37,8 @@ struct ExploreView: View {
                 if loading {
                     ProgressView()
                 } else {
-                    PageProblem("Couldn’t load Explore", detail: String(localized: "Check your internet connection.")) { await load() }
+                    PageProblem("Couldn’t load Explore",
+                                detail: String(localized: "Check your internet connection.")) { await load() }
                 }
             }
         }

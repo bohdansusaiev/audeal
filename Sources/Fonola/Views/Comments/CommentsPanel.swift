@@ -19,13 +19,7 @@ struct CommentsPanel: View {
                 ContentUnavailableView("Comments are turned off", systemImage: "text.bubble",
                                        description: Text("Whoever uploaded this song turned its comments off."))
             case .failure(let error)?:
-                ContentUnavailableView {
-                    Label("Couldn't load comments", systemImage: "wifi.exclamationmark")
-                } description: {
-                    Text(error.localizedDescription)
-                } actions: {
-                    Button("Try Again", action: retry)
-                }
+                PageProblem("Couldn’t load comments", detail: error.localizedDescription) { retry() }
             case nil where videoID == nil:
                 ContentUnavailableView("No comments", systemImage: "text.bubble",
                                        description: Text("Comments on the song playing show here."))

@@ -13,8 +13,9 @@ struct UpdatesSettingsSection: View {
                 ForEach(UpdateFrequency.allCases) { Text($0.title).tag($0) }
             } label: {
                 Text("Check for updates")
-                Text("New versions come from Fonola's releases on GitHub.")
+                Text("New versions come from Fonola’s releases on GitHub.")
             }
+            .tint(.primary)
             .disabled(updates.currentVersion == nil)
             LabeledContent {
                 if updates.available != nil {
@@ -34,7 +35,7 @@ struct UpdatesSettingsSection: View {
         guard updates.currentVersion != nil else { return "Updates are off in this copy." }
         if updates.isChecking { return "Checking…" }
         if let available = updates.available { return "Version \(available.version) is available." }
-        if updates.checkError != nil { return "Couldn't check for updates." }
+        if updates.checkError != nil { return "Couldn’t check for updates." }
         guard let last = updates.lastChecked else { return "Not checked yet." }
         return "Up to date. Last checked \(last.formatted(date: .abbreviated, time: .shortened))."
     }

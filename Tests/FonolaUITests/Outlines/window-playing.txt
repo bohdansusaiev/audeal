@@ -21,8 +21,7 @@ StaticText = 5 songs · 15 min
 Button "Play"
 Button "Shuffle"
 MenuButton
-StaticText = Group
-PopUpButton "Group" = None
+PopUpButton "Group by" = None
 StaticText = Songs you’ve saved to your library. Songs you’ve only liked or put in a playlist are in Liked Songs and Pla
 Button "Paused, Song 1"
 StaticText = Artist 1

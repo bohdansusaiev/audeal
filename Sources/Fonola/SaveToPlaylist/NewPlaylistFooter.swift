@@ -54,6 +54,7 @@ struct NewPlaylistFooter: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Create", action: create)
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.prominent)
                     .disabled(trimmedTitle.isEmpty)
             }
         }

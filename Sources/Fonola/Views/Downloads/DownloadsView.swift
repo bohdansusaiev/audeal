@@ -43,7 +43,7 @@ struct DownloadsView: View {
                 downloads.removeAll()
             }
         } message: {
-            Text("Their files go to the Trash. Songs still play when you're online.")
+            Text("Their files go to the Trash. Songs still play when you’re online.")
         }
         .navigationTitle("Downloads")
     }

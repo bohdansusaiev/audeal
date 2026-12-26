@@ -16,7 +16,7 @@ final class LoginItem {
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
-                problem = "macOS didn't take the change: \(error.localizedDescription)"
+                problem = "macOS didn’t take the change: \(error.localizedDescription)"
             }
             refresh()
         }

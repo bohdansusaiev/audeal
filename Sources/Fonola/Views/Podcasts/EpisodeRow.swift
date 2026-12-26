@@ -23,7 +23,7 @@ struct EpisodeRow: View {
                 ArtworkView(url: episode.thumbnails.url(atLeast: 88), size: .row)
                     .frame(width: 44, height: 44)
                     .playingBars(isCurrent, isPlaying: player.isPlaying)
-                    .clipShape(.rect(cornerRadius: 6))
+                    .clipShape(.rect(cornerRadius: 5))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(episode.title)
                         .fontWeight(.medium)
@@ -108,14 +108,8 @@ struct EpisodeList: View {
         HStack {
             Text("Episodes").font(.title.bold()).accessibilityAddTraits(.isHeader)
             Spacer()
-            Picker("Sort", selection: $oldestFirst) {
-                Text("Newest first").tag(false)
-                Text("Oldest first").tag(true)
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .foregroundStyle(.secondary)
+            PageMenu(title: "Sort by", choices: [String(localized: "Newest first"), String(localized: "Oldest first")],
+                     picked: oldestFirst ? 1 : 0) { oldestFirst = $0 == 1 }
         }
         .padding(.horizontal, 8)
         .padding(.top, 8)

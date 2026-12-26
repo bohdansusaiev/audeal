@@ -28,6 +28,24 @@ extension WindowTests {
                     .write(to: URL(filePath: "\(dir)/\(name).png"))
                 print("LK", name, image.width, image.height)
             }
+            if ProcessInfo.processInfo.environment["CHECK"] != nil {
+                looksActive()
+                NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: w)
+                let colours: [NSColor] = [.systemTeal, .systemPurple]
+                let cover = NSImage(size: NSSize(width: 400, height: 400), flipped: false) { rect in
+                    NSGradient(colors: colours)?.draw(in: rect, angle: -45); return true
+                }.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+                FakeYouTube.covers.withLock { $0["any"] = NSBitmapImageRep(cgImage: cover).representation(using: .png, properties: [:])! }
+                for (mode, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                    w.appearance = NSAppearance(named: look)
+                    for page in ["home", "explore", "liked", "songs", "albums", "artists", "playlists", "podcasts", "history",
+                                 "downloads", "MPREb_1", "VLPL1", "UC1"] {
+                        try await fonola.open(page); try await shot("\(mode)-\(page)")
+                    }
+                    try await fonola.ask(["query": "queen"]); try await shot("\(mode)-search")
+                }
+                return
+            }
             if ProcessInfo.processInfo.environment["VIOLET"] != nil {
                 UserDefaults.standard.set("system", forKey: "accent")   // ACCENT
                 UserDefaults.standard.set(ProcessInfo.processInfo.environment["STYLE"] ?? "bar", forKey: "playerStyle")

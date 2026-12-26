@@ -118,7 +118,7 @@ final class SongComments {
             threads = [:]
             openThreads = []
         } catch {
-            postError = String(localized: "Couldn't sort the comments: \(error.localizedDescription)")
+            postError = String(localized: "Couldn’t sort the comments: \(error.localizedDescription)")
         }
     }
 
@@ -164,7 +164,7 @@ final class SongComments {
                 try await ytm.rate(comment, from: current, to: new)
             } catch {
                 votes[comment.id] = .some(current)
-                postError = String(localized: "YouTube didn't take that: \(error.localizedDescription)")
+                postError = String(localized: "YouTube didn’t take that: \(error.localizedDescription)")
             }
         }
     }
@@ -207,8 +207,8 @@ final class SongComments {
             replyTarget = nil
         } catch {
             postError = target == nil
-                ? String(localized: "Couldn't post your comment: \(error.localizedDescription)")
-                : String(localized: "Couldn't post your reply: \(error.localizedDescription)")
+                ? String(localized: "Couldn’t post your comment: \(error.localizedDescription)")
+                : String(localized: "Couldn’t post your reply: \(error.localizedDescription)")
         }
     }
 

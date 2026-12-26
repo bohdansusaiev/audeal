@@ -70,12 +70,12 @@ struct PlaybackBar: View {
                 }
                 // Timer text can take the whole width, so each gets its half rather than a Spacer.
                 HStack(spacing: 0) {
-                    // Its clock only counts real seconds: at another speed, just how long is left of them.
+                    // Its clock only counts real seconds: at another speed, just how long it is.
                     if snapshot.speed == nil {
                         Text(timerInterval: range, pauseTime: stopped, countsDown: false)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text("-\(timerInterval: range, pauseTime: stopped, countsDown: true)")
+                    Text(widgetTime(snapshot.duration))
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -232,4 +232,10 @@ struct OpenLabel: View {
 extension Color {
     /// Fonola's violet as it is on dark, a little lighter: a widget's ground is always dark.
     static let ownViolet = Color(red: 0.765, green: 0.71, blue: 1)
+}
+
+/// "3:41", "1:06:40": a song's length, as the app writes it.
+func widgetTime(_ seconds: TimeInterval) -> String {
+    Duration.seconds(seconds.rounded(.down))
+        .formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
 }

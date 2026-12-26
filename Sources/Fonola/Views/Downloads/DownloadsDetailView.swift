@@ -44,7 +44,7 @@ struct DownloadsDetailView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(node.title).font(.title2.bold())
+                Text(node.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text(subtitle).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
@@ -58,7 +58,8 @@ struct DownloadsDetailView: View {
                 .buttonBorderShape(.capsule)
                 .disabled(tracks.isEmpty)
         }
-        .controlSize(.regular)
+        .controlSize(.large)
+        .fontWeight(.semibold)
     }
 
     @ViewBuilder private var nestedSections: some View {
@@ -67,7 +68,7 @@ struct DownloadsDetailView: View {
             let artists = DownloadHierarchy.artists(in: downloads.index, within: scopedVideoIDs, sort: .title)
             if artists.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Artists").font(.headline).foregroundStyle(.secondary)
+                    Text("Artists").font(.title.bold()).accessibilityAddTraits(.isHeader)
                     LazyVStack(spacing: 0) {
                         ForEach(artists) { artist in
                             DownloadsArtistRow(artist: artist) {
@@ -81,7 +82,7 @@ struct DownloadsDetailView: View {
             let albums = DownloadHierarchy.albums(in: downloads.index, within: scopedVideoIDs, sort: .title)
             if !albums.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Albums").font(.headline).foregroundStyle(.secondary)
+                    Text("Albums").font(.title.bold()).accessibilityAddTraits(.isHeader)
                     LazyVStack(spacing: 0) {
                         ForEach(albums) { album in
                             DownloadsAlbumRow(album: album) {
@@ -99,7 +100,7 @@ struct DownloadsDetailView: View {
 
     private var tracksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Tracks").font(.headline).foregroundStyle(.secondary)
+            Text("Songs").font(.title.bold()).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 0) {
                 ForEach(tracks) { track in
                     Button {

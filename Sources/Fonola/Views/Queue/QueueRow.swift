@@ -12,9 +12,9 @@ struct QueueRow: View {
         HStack(spacing: 10) {
             ArtworkView(url: item.artworkURL, size: .row)
                 .frame(width: 34, height: 34)
-                .clipShape(.rect(cornerRadius: 7))
+                .clipShape(.rect(cornerRadius: 5))
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.title).fontWeight(isCurrent ? .semibold : .medium)
+                Text(item.title).font(.body.weight(isCurrent ? .semibold : .medium))
                 Text(item.isAutoplay ? "\(item.artist) · Autoplay" : item.artist)
                     .font(.callout)
                     .foregroundStyle(.secondary)
