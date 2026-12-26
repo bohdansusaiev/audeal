@@ -221,10 +221,18 @@ struct FonolaApp: App {
     private func load() async {
         guard !hasLoaded else { return }
         hasLoaded = true
-        async let loadingDownloads: Void = downloads.load()   // offline, it's all there is to play
+        let loadingDownloads = Task { await downloads.load() }   // offline, it's all there is to play
+        account.knownTrack = { [weak player] id in player?.queue.first { $0.videoID == id }.map { Track($0) } }
+        // Play is what's pressed first: its song needn't wait for the library, which can take many seconds.
+        account.whenSignedIn = { [weak account] in
+            account?.whenSignedIn = {}
+            Task {
+                await loadingDownloads.value
+                if !player.isPlaying, let song = player.current { player.expect(song.videoID) }
+            }
+        }
         await account.restore()
-        await loadingDownloads
-        if !player.isPlaying, let song = player.current { player.expect(song.videoID) }
+        await loadingDownloads.value
         await downloads.refreshPlaylists()
         Task(priority: .utility) { await downloads.repairArtists() }
     }

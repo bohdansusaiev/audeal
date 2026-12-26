@@ -32,3 +32,13 @@ extension Account {
         return .failure(CancellationError())
     }
 }
+
+extension Result where Success == AccountInfo, Failure == Error {
+    /// Not that the session has ended: the rest of the library may still come.
+    var failedInPassing: Bool {
+        switch self {
+        case .success, .failure(YTMError.signedOut): false
+        case .failure: true
+        }
+    }
+}

@@ -68,6 +68,50 @@ struct FailureTests {
         #expect(account.problem != nil)
     }
 
+    /// Liked, then taken back, both refused: the heart stayed on, for a song that was never liked.
+    @Test func twoRefusedRatingsLeaveItAsItWas() async {
+        let account = Account(), gate = Gate()
+        async let first: Void = account.rate("a", .like) { _, _ in
+            await gate.wait()
+            throw YTMError.http(status: 500, message: "")
+        }
+        while account.likedIDs.isEmpty { await Task.yield() }
+        async let second: Void = account.rate("a", .indifferent) { _, _ in throw YTMError.http(status: 500, message: "") }
+        while !account.likedIDs.isEmpty { await Task.yield() }
+        await gate.open()
+        _ = await (first, second)
+        #expect(account.likedIDs.isEmpty)
+    }
+
+    /// Two at once: YouTube could keep the first.
+    @Test func ratingsOfASongGoInTurn() async {
+        let account = Account(), gate = Gate(), sent = OSAllocatedUnfairLock(initialState: [String]())
+        async let first: Void = account.rate("a", .like) { _, _ in
+            await gate.wait()
+            sent.withLock { $0.append("like") }
+        }
+        while account.likedIDs.isEmpty { await Task.yield() }
+        async let second: Void = account.rate("a", .dislike) { _, _ in sent.withLock { $0.append("dislike") } }
+        while account.dislikedIDs.isEmpty { await Task.yield() }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(sent.withLock { $0 }.isEmpty)
+        await gate.open()
+        _ = await (first, second)
+        #expect(sent.withLock { $0 } == ["like", "dislike"])
+        #expect(account.dislikedIDs == ["a"] && account.likedIDs.isEmpty)
+    }
+
+    /// Fifty pages of Liked Music take a while: a song liked meanwhile isn't in the answer, and lost its heart.
+    @Test func aLikeDuringALoadStays() async {
+        let account = Account(), asked = Date.now
+        account.knownTrack = { id in id == "new" ? Track(song("new")) : nil }
+        await account.rate("new", .like) { _, _ in }
+        await account.rate("old", .indifferent) { _, _ in }
+        let songs = account.withRatings(since: asked, [Track(song("old")), Track(song("b"))])
+        #expect(songs.map(\.videoID) == ["new", "b"])
+        #expect(account.withRatings(since: .now, [Track(song("old"))]).map(\.videoID) == ["old"], "YouTube knows by now")
+    }
+
     // MARK: Autoplay
 
     /// Autoplay asked once: failing then, the music stopped at the queue's end.
@@ -192,3 +236,19 @@ struct FailureTests {
 }
 
 private func song(_ id: String) -> QueueItem { QueueItem(videoID: id, title: id, artist: "") }
+
+/// Holds a pretend answer back until it's opened.
+private actor Gate {
+    private var isOpen = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if !isOpen { await withCheckedContinuation { waiting.append($0) } }
+    }
+
+    func open() {
+        isOpen = true
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+}

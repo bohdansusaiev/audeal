@@ -72,7 +72,7 @@ struct SongMenu: View {
 
     private func toggleLike() {
         let liked = account.likedIDs.contains(track.videoID)
-        Task { await account.setLiked(!liked, videoID: track.videoID) }
+        Task { await account.setLiked(!liked, videoID: track.videoID, track: track) }
     }
 
     private func dislike() {

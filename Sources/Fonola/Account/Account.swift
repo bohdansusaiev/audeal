@@ -33,8 +33,13 @@ final class Account {
     private(set) var likedIDs: Set<String> = []
     /// Songs explicitly disliked in this session, so menus offer Remove Dislike instead of Dislike.
     private(set) var dislikedIDs: Set<String> = []
-    /// The last rating of each song still on its way to YouTube.
-    @ObservationIgnored private var ratings: [String: UUID] = [:]
+    /// The ratings of each song still on their way to YouTube, and when each last got there.
+    @ObservationIgnored var ratings: [String: RatingEdit] = [:]
+    @ObservationIgnored var rated: [String: (rating: Rating, at: Date)] = [:]
+    /// A song that's queued, by its id, for Liked Songs to show one that was liked in a player.
+    @ObservationIgnored var knownTrack: (String) -> Track? = { _ in nil }
+    /// Requests go as whoever was in use from now on; their library is still on its way.
+    @ObservationIgnored var whenSignedIn: () -> Void = {}
     /// The sidebar's playlists, as YouTube Music lists them; Liked Music aside (that's Liked Songs).
     private(set) var playlists: [PlaylistCard] = [] {
         didSet { library.replace(.playlists, with: playlists.map(ShelfItem.playlist), asOf: nil) }
@@ -53,7 +58,7 @@ final class Account {
     /// Restricted Mode as requests carry it (Settings › Account): Home reloads on it, as on signing in.
     private(set) var restrictedMode = UserDefaults.standard.bool(forKey: "restrictedMode")
 
-    @ObservationIgnored private var session: YouTubeSession?
+    @ObservationIgnored private(set) var session: YouTubeSession?
     /// Switching to an account: a newer switch cancels it, so the old account's library never lands on the new one.
     @ObservationIgnored private var activation: Task<Void, Never>?
 
@@ -90,6 +95,7 @@ final class Account {
             first = cookies
         }
         if let savedIdentity { await use(savedIdentity, cookies: first) }
+        if identity == nil { whenSignedIn() }
         hasRestored = true
     }
 
@@ -125,6 +131,7 @@ final class Account {
         await session.startRotating()
         guard !Task.isCancelled else { return }   // a newer switch is under way: it sets whose identity this is
         self.identity = identity
+        whenSignedIn()
         await library.restore(identity, restricted: restrictedMode)
         guard !Task.isCancelled else { return }
         isLoadingLibrary = true
@@ -136,8 +143,7 @@ final class Account {
             async let loadingPlaylists: Void = retrying("load playlists") { try await self.loadPlaylists() }
             async let loadingLiked: Void = retrying("load Liked Songs") { try await self.loadLiked() }
             let answer = await accountInfo()
-            if case .failure(YTMError.signedOut) = answer { throw YTMError.signedOut }
-            if case .failure = answer {   // the way out would call them off
+            if answer.failedInPassing {   // the way out would call them off
                 await loadingLiked
                 await loadingPlaylists
             }
@@ -150,39 +156,12 @@ final class Account {
             await loadingLiked
             await loadingPlaylists
             let listed = await list
-            guard !Task.isCancelled, let index = accounts.firstIndex(where: { $0.id == saved.id }) else { return }
-            if let listed {
-                accounts[index].channels = listed.channels
-                accounts[index].googleID = listed.accountID ?? accounts[index].googleID
-            }
-            forgetTwins(of: accounts[index])
+            if !Task.isCancelled { remember(listed, as: saved.id) }
         } catch YTMError.signedOut {
             if !Task.isCancelled { await ended(saved) }
         } catch {
             if !Task.isCancelled { problem = error.localizedDescription }
         }
-    }
-
-    /// The account's saved session. Nil when there's none, and the account has ended, or when it can't be read.
-    private func savedCookies(_ saved: SavedAccount) async -> String? {
-        do {
-            if let cookies = try await sessions.cookies(for: saved.key) { return cookies }
-            await ended(saved)
-        } catch {
-            // Not that the session has ended: the account stays, to be picked again or tried at the next launch.
-            if let refused = error as? Keychain.Refused { devLog("keychain: refused, \(refused.status)") }
-            if !Task.isCancelled { fail("read the saved session", error) }
-        }
-        return nil
-    }
-
-    /// The account's own name, picture and Premium, for the menu while another is in use.
-    private func remember(_ info: AccountInfo, as id: String) {
-        guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
-        accounts[index].name = info.name
-        accounts[index].handle = info.handle
-        accounts[index].photo = info.photo
-        accounts[index].isPremium = info.isPremium ?? accounts[index].isPremium
     }
 
     /// Another entry for the same Google account, signed in to again, goes with its session. The same account is the
@@ -224,15 +203,18 @@ final class Account {
 
     /// Reads Liked Music again: on sign-in and whenever Liked Songs opens.
     func loadLiked() async throws {
-        let tracks = try await ytm.likedSongs()
+        let asked = Date.now
+        let answer = try await ytm.likedSongs()
         try Task.checkCancellation()   // another account since
-        library.keepLiked(tracks)
+        let tracks = withRatings(since: asked, answer)
+        if tracks != liked { library.keepLiked(tracks) }
         show(liked: tracks)
     }
 
     private func show(liked tracks: [Track]) {
         if liked != tracks { liked = tracks }   // the same again draws nothing
-        let ids = Set(tracks.map(\.videoID))
+        // A like on its way whose song isn't known by more than its id keeps its thumb.
+        let ids = Set(tracks.map(\.videoID)).union(ratings.keys.filter(likedIDs.contains))
         if likedIDs != ids { likedIDs = ids }
     }
 
@@ -330,47 +312,65 @@ final class Account {
     }
 }
 
-// MARK: - Rating songs
+// MARK: - What's kept of each account
 
 extension Account {
-    /// Likes or unlikes a song: the button changes at once, and changes back if YouTube says no.
-    func setLiked(_ isLiked: Bool, videoID: String) async {
-        await rate(videoID, isLiked ? .like : .indifferent)
+    /// The account's saved session. Nil when there's none, and the account has ended, or when it can't be read.
+    private func savedCookies(_ saved: SavedAccount) async -> String? {
+        do {
+            if let cookies = try await sessions.cookies(for: saved.key) { return cookies }
+            await ended(saved)
+        } catch {
+            // Not that the session has ended: the account stays, to be picked again or tried at the next launch.
+            if let refused = error as? Keychain.Refused { devLog("keychain: refused, \(refused.status)") }
+            if !Task.isCancelled { fail("read the saved session", error) }
+        }
+        return nil
     }
 
-    /// Likes, unlikes or dislikes a song. Rating controls change at once, and revert if YouTube says no.
-    /// Only this song's: others may be rated meanwhile, and another account come into use.
-    func rate(_ videoID: String, _ rating: Rating, send: @Sendable (String, Rating) async throws -> Void = {
-        try await ytm.rate($0, $1)
-    }) async {
-        let owner = session, change = UUID()
-        let wasLiked = likedIDs.contains(videoID), wasDisliked = dislikedIDs.contains(videoID)
-        ratings[videoID] = change
-        defer { if ratings[videoID] == change { ratings[videoID] = nil } }
-        switch rating {
-        case .like:
-            likedIDs.insert(videoID)
-            dislikedIDs.remove(videoID)
-        case .dislike:
-            dislikedIDs.insert(videoID)
-            likedIDs.remove(videoID)
-        case .indifferent:
-            likedIDs.remove(videoID)
-            dislikedIDs.remove(videoID)
-        }
-        do {
-            try await send(videoID, rating)
-            guard session === owner else { return }
-            if rating != .like { liked?.removeAll { $0.videoID == videoID } }
-        } catch {
-            guard session === owner else { return }
-            if ratings[videoID] == change {   // not rated again since
-                if wasLiked { likedIDs.insert(videoID) } else { likedIDs.remove(videoID) }
-                if wasDisliked { dislikedIDs.insert(videoID) } else { dislikedIDs.remove(videoID) }
-            }
-            fail("\(rating.rawValue) \(videoID)", error)
-        }
+    /// The account's own name, picture and Premium, for the menu while another is in use.
+    private func remember(_ info: AccountInfo, as id: String) {
+        guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
+        accounts[index].name = info.name
+        accounts[index].handle = info.handle
+        accounts[index].photo = info.photo
+        accounts[index].isPremium = info.isPremium ?? accounts[index].isPremium
     }
+
+    /// Its channels, once they're known, and with them whether it's here twice.
+    private func remember(_ list: AccountList?, as id: String) {
+        guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
+        if let list {
+            accounts[index].channels = list.channels
+            accounts[index].googleID = list.accountID ?? accounts[index].googleID
+        }
+        forgetTwins(of: accounts[index])
+    }
+}
+
+// MARK: - The thumbs
+
+extension Account {
+    /// Every thumb shows it.
+    func show(_ rating: Rating, of videoID: String) {
+        guard self.rating(of: videoID) != rating else { return }
+        if rating == .like { likedIDs.insert(videoID) } else { likedIDs.remove(videoID) }
+        if rating == .dislike { dislikedIDs.insert(videoID) } else { dislikedIDs.remove(videoID) }
+    }
+
+    /// Liked Songs follows the thumb, and so does what's kept of it for the next launch.
+    func list(_ videoID: String, as rating: Rating, track: Track?) {
+        guard var songs = liked else { return }
+        if rating != .like {
+            songs.removeAll { $0.videoID == videoID }
+        } else if let track, !songs.contains(where: { $0.videoID == videoID }) {
+            songs.insert(track, at: 0)
+        }
+        guard songs != liked else { return }
+        liked = songs
+        library.keepLiked(songs)
+    }
+
 }
 
 extension Account {
@@ -483,6 +483,7 @@ extension Account {
         likedIDs = []
         dislikedIDs = []
         ratings = [:]
+        rated = [:]
         playlists = []
         saver.forget()
     }
