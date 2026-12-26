@@ -5,8 +5,17 @@ import SwiftUI
 /// song itself, so a new song redraws just this, not the window around it.
 struct WindowWash: View {
     @Environment(Player.self) private var player
+    /// The last song's stays until the next one's has come: grey between them, the window's colour went and came back.
+    @State private var cover: Cover?
+
+    private struct Cover {
+        let url: URL?
+        let image: CGImage?
+    }
 
     var body: some View {
+        let source = player.current?.artworkURL?.unboxed
+        let cover = cover ?? Cover(url: source, image: source.flatMap { Covers.cached($0) })
         Color.canvas
             .overlay(alignment: .top) {
                 GeometryReader { geo in
@@ -17,7 +26,7 @@ struct WindowWash: View {
                     let blurPad = 80 / scale
                     // Blurred small, flattened, then scaled up (as in NowPlayingView's LivingArtwork):
                     // avoids running a live 80 pt blur across the window behind every 120 Hz scroll frame.
-                    ArtworkView(url: player.current?.artworkURL)
+                    picture(cover.image)
                         .frame(width: base, height: artHeight)
                         .padding(.bottom, blurPad)
                         .blur(radius: blurPad)
@@ -26,7 +35,7 @@ struct WindowWash: View {
                         .scaleEffect(scale, anchor: .topLeading)
                         .offset(x: -120, y: -220)
                         .opacity(0.45)
-                        .id(player.current?.artworkURL)
+                        .id(cover.url)
                         .transition(.opacity)
                 }
                 .frame(height: 470)
@@ -34,8 +43,20 @@ struct WindowWash: View {
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0),
                                              .init(color: .clear, location: 0.92)],
                                      startPoint: .top, endPoint: .bottom))
-                .animation(.easeInOut(duration: 0.8), value: player.current?.artworkURL)
+                .animation(.easeInOut(duration: 0.8), value: cover.url)
             }
             .accessibilityHidden(true)
+            .task(id: source) {
+                let image = if let source { await Covers.image(for: source) } else { nil as CGImage? }
+                if !Task.isCancelled { self.cover = Cover(url: source, image: image) }
+            }
+    }
+
+    @ViewBuilder private func picture(_ image: CGImage?) -> some View {
+        if let image {
+            Image(decorative: image, scale: 1).resizable().scaledToFill()
+        } else {
+            Rectangle().fill(.quaternary)
+        }
     }
 }
