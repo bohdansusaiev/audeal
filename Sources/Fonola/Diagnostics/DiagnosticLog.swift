@@ -7,6 +7,14 @@ func loggedSong(_ title: String?, _ videoID: String) -> String {
     "‹\(title.map { "\($0) " } ?? "")[\(videoID)]›"
 }
 
+/// An error in a log line about a song or a file: its kind alone. Its own words can have the file's name in them, and
+/// with it the song's, whatever Include song titles says.
+func loggedError(_ error: any Error) -> String {
+    let kind = error as NSError
+    let cause = (kind.userInfo[NSUnderlyingErrorKey] as? NSError).map { ", from \($0.domain) \($0.code)" } ?? ""
+    return "\(kind.domain) \(kind.code)\(cause)"
+}
+
 extension QueueItem {
     /// The song in a log line (`loggedSong`).
     var logged: String { loggedSong(title, videoID) }

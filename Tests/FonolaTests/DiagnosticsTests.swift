@@ -25,6 +25,14 @@ struct DiagnosticsTests {
         #expect(await log.size().lines == 1)
     }
 
+    /// A download that couldn't be saved: with song titles off, its error still had the song's, its album's and artist's.
+    @Test func anErrorDoesntNameTheFile() {
+        let error = CocoaError(.fileWriteOutOfSpace, userInfo: [
+            NSFilePathErrorKey: "/Music/Some Artist/Some Album/Some Title.m4a",
+            NSUnderlyingErrorKey: POSIXError(.ENOSPC)])
+        #expect(loggedError(error) == "NSCocoaErrorDomain 640, from NSPOSIXErrorDomain 28")
+    }
+
     @Test func songsAreShownOrNumbered() {
         let text = "start \(loggedSong("Live [2024]", "abcdefghijk")), next \(loggedSong("B", "bbbbbbbbbbb")), "
             + "again \(loggedSong(nil, "abcdefghijk"))"

@@ -109,6 +109,7 @@ struct UpdateCheckerTests {
         #expect(checker.lastChecked == nil)
         #expect(checker.available == nil)
         #expect(banners.posted.isEmpty)
+        #expect(!checker.isDue(now: .now + 60) && checker.isDue(now: .now + 121), "not each minute while offline")
     }
 
     @Test func noBundleVersionMeansNoChecks() async {

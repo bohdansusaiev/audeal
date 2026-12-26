@@ -17,6 +17,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Unbundled (`swift run`) there's no notification center to be the delegate of.
     func applicationWillFinishLaunching(_ notification: Notification) {
         if Bundle.main.bundleIdentifier != nil { UNUserNotificationCenter.current().delegate = self }
+        watchWindows()
+    }
+
+    /// Any window coming into view or going out of it.
+    func watchWindows() {
+        NotificationCenter.default.addObserver(self, selector: #selector(windowsChanged),
+                                               name: NSWindow.didChangeOcclusionStateNotification, object: nil)
     }
 
     /// Whether the mini player was open at quit, so it opens again at launch.
@@ -32,9 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Half a minute with no window in view (covered, minimised, another Space): the covers kept for scrolling go.
-    func applicationDidChangeOcclusionState(_ notification: Notification) {
+    /// By the windows, not the app: with its item in the menu bar, the app always counts as in view.
+    @objc private func windowsChanged() {
         covering?.cancel()
-        guard !NSApp.occlusionState.contains(.visible) else { return }
+        guard !WindowsInView.any else { return }
         covering = Task {
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled else { return }

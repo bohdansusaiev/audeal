@@ -71,8 +71,10 @@ struct SignInConnections: View {
                            """)
             SignInFact(icon: "arrow.down.circle", title: "GitHub",
                        text: "Looks for and downloads new versions of Fonola.")
-            SignInFact(icon: "bubble.left", title: "Discord, only if you turn it on",
-                       text: "Shows the song you’re playing on your profile. It is off by default.")
+            if DiscordPresence.applicationID != nil {
+                SignInFact(icon: "bubble.left", title: "Discord, only if you turn it on",
+                           text: "Shows the song you’re playing on your profile. It is off by default.")
+            }
         } buttons: {
             Link("Read the Source Code", destination: SignInPage<EmptyView, EmptyView>.source)
                 .foregroundStyle(.tint)

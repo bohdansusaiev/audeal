@@ -45,6 +45,8 @@ final class UpdateChecker {
     @ObservationIgnored private let installer: @Sendable (AppRelease) async throws -> Void
     @ObservationIgnored private let restart: @MainActor () -> Void
     @ObservationIgnored private var schedule: Task<Void, Never>?
+    /// Checks that failed one after another, and the last of them: each next one waits longer, up to an hour.
+    @ObservationIgnored private var failures = (count: 0, last: Date.distantPast)
 
     /// The parameters are for tests; the app uses GitHub, real notifications, and really restarts.
     init(
@@ -83,9 +85,14 @@ final class UpdateChecker {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 guard let self else { return }
-                if frequency.isDue(lastChecked: lastChecked) { await check() }
+                if isDue() { await check() }
             }
         }
+    }
+
+    func isDue(now: Date = .now) -> Bool {
+        frequency.isDue(lastChecked: lastChecked, now: now)
+            && now.timeIntervalSince(failures.last) >= min(3600, 60 * pow(2, Double(failures.count)))
     }
 
     /// `userAsked`: Check Now or Check for Updates…, whose answer the user is already looking at, so
@@ -99,10 +106,12 @@ final class UpdateChecker {
         } catch {
             isChecking = false
             checkError = error.localizedDescription
+            failures = (failures.count + 1, .now)
             return devLog("update check failed: \(error.localizedDescription)")
         }
         isChecking = false
         checkError = nil
+        failures = (0, .distantPast)
         lastChecked = .now
         defaults.set(lastChecked, forKey: Self.lastCheckedKey)
         guard let latest, AppRelease.isNewer(latest.version, than: currentVersion) else {
