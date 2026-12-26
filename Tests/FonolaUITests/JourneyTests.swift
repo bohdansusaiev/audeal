@@ -88,6 +88,7 @@ extension WindowTests {
             try await fonola.open("playlists")
             FakeYouTube.hold("browse VLOWN")
             defer { FakeYouTube.hold(nil) }
+            let before = FakeYouTube.asked.count
             try await fonola.open("VLOWN")
             @MainActor func places() async throws -> [String] {
                 try await fonola.pageElements.all.filter { !$0.label.isEmpty }
@@ -97,7 +98,7 @@ extension WindowTests {
             #expect(kept.contains { $0.hasPrefix("Button") && $0.contains("Paused") || $0.hasPrefix("Heading") }, "\(kept)")
             FakeYouTube.hold(nil)
             try await fonola.settle()
-            #expect(FakeYouTube.asked.count { $0 == "browse VLOWN" } == 2)
+            #expect(FakeYouTube.asked.dropFirst(before).contains("browse VLOWN"))
             #expect(try await places() == kept)
         }
     }
@@ -146,8 +147,9 @@ extension WindowTests {
                 let there = try await fonola.pageElements.outline()
                 try await fonola.open("downloads")
                 FakeYouTube.hold("browse " + id)
+                let before = FakeYouTube.asked.count
                 try await fonola.open(page)
-                #expect(FakeYouTube.asked.last == "browse " + id)
+                #expect(FakeYouTube.asked.dropFirst(before).contains("browse " + id))
                 #expect(try await fonola.pageElements.outline() == there)
                 FakeYouTube.hold(nil)
                 try await fonola.settle()

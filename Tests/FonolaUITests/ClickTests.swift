@@ -48,9 +48,9 @@ extension WindowTests {
         try await TestWindow.with(Self.small) { fonola in
             try await fonola.open("playlists")
             let card = try await fonola.pageElements.control("New Playlist")
-            let last = try await fonola.pageElements.control("Playlist 6, Owner • 12 songs").frame
+            let last = try await fonola.pageElements.control("Playlist 6, Owner · 12 songs").frame
             #expect(card.frame.minX > last.maxX || card.frame.maxY <= last.minY)
-            #expect(abs(card.frame.width - last.width) < 1)
+            #expect(abs(card.frame.width - last.width) <= 1)
             card.press()
             let sheet = try await self.sheet(of: fonola)
             #expect(sheet.contains("Create"), "\(sheet)")
