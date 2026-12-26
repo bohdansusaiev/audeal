@@ -100,6 +100,7 @@ struct SongTable: View {
         .focusable()
         .focusEffectDisabled()
         .focused($hasFocus)
+        .restsFocus(hasFocus)
         .onKeyPress(.escape, action: clear)
         .onKeyPress(.return) { play(chosen.first) }
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in move(press, chosenTracks) }

@@ -23,6 +23,7 @@ private struct HoldsFocus: ViewModifier {
             .focusable()
             .focusEffectDisabled()
             .focused(focus)
+            .restsFocus(focus.wrappedValue, in: windowID)
             // Not the window turning active: a click into the search field does that too, and the cursor stays there.
             .onReceive(Self.visibility) { note in
                 guard let window = note.object as? NSWindow,

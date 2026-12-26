@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// The Controls menu, and View › Show Sidebar and Refresh Playlists.
@@ -58,24 +57,6 @@ struct PlayerCommands: Commands {
             // Its ⋯ menu, for keyboard and Voice Control: the controls on the cover only show on hover.
             Menu("Mini Player") { MiniPlayerMenu() }
             Divider()
-        }
-    }
-}
-
-/// Space plays and pauses, as in Music, except while you're typing (a search field takes it).
-/// A menu shortcut can't tell the two apart, so this is a local key monitor.
-@MainActor
-enum SpaceToPlay {
-    private static var monitor: Any?
-
-    static func install(_ player: Player) {
-        guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.keyCode == 49,   // space
-                  event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask),
-                  !(event.window?.firstResponder is NSText) else { return event }
-            player.togglePlay()
-            return nil
         }
     }
 }
