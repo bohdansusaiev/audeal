@@ -131,7 +131,7 @@ struct RootView: View {
             // On its way out too: SwiftUI puts what's leaving at the back.
             .zIndex(1)
             // As far as the player beside it moves, and in step with it.
-            .transition(panelTransition(by: effectiveUpNextWidth))
+            .transition(.panel(by: effectiveUpNextWidth, Self.panelAnimation, reduceMotion: reduceMotion))
     }
 
     @State private var selection = SidebarItem.atLaunch
@@ -261,15 +261,11 @@ struct RootView: View {
                                         edge: .trailing)
                     }
                     .padding(WindowChrome.sidebarInset)
-                    .background(alignment: .top) {   // over a floating sidebar too, the window's top moves it
-                        if WindowChrome.sidebarFloats {
-                            Color.clear.frame(height: WindowChrome.sidebarInset).titleBarArea()
-                        }
-                    }
+                    .stripOverSidebar()
                     // Full screen: the window buttons land in its top row.
                     .followsMenuBar(WindowChrome.sidebarFloats ? reveal : nil)
                     .zIndex(1)   // over the page while the cover flies back into its player card
-                    .transition(panelTransition(by: -effectiveSidebarWidth))
+                    .transition(.panel(by: -effectiveSidebarWidth, Self.panelAnimation, reduceMotion: reduceMotion))
             }
             if showsUpNext { upNext }
         }
@@ -387,14 +383,6 @@ private extension RootView {
         let query: String
         let context: SearchContext
         let place: PagePlace
-    }
-
-    /// The sidebar and Up Next slide out whole: see-through as they went, their words were on top of the page's.
-    /// By their own width: `.move` took them the window's, and most of the way was out of sight.
-    func panelTransition(by width: CGFloat) -> AnyTransition {
-        let inset = 2 * WindowChrome.sidebarInset
-        return reduceMotion ? .opacity.animation(.easeOut(duration: 0.2))
-            : .offset(x: width < 0 ? width - inset : width + inset).animation(Self.panelAnimation)
     }
 
     /// Whose place it is: each search is a page of its own.

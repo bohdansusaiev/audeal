@@ -7,6 +7,25 @@ extension View {
     func titleBarArea() -> some View {
         overlay(TitleBarDragArea())
     }
+
+    /// Over a floating sidebar (macOS 26), too, the window's top moves it.
+    func stripOverSidebar() -> some View {
+        background(alignment: .top) {
+            if WindowChrome.sidebarFloats {
+                Color.clear.frame(height: WindowChrome.sidebarInset).titleBarArea()
+            }
+        }
+    }
+}
+
+extension AnyTransition {
+    /// The sidebar and Up Next slide out whole: see-through as they went, their words were on top of the page's.
+    /// By their own width: `.move` took them the window's, and most of the way was out of sight.
+    static func panel(by width: CGFloat, _ animation: Animation, reduceMotion: Bool) -> AnyTransition {
+        let inset = 2 * WindowChrome.sidebarInset
+        return reduceMotion ? .opacity.animation(.easeOut(duration: 0.2))
+            : .offset(x: width < 0 ? width - inset : width + inset).animation(animation)
+    }
 }
 
 /// Moves the window itself, as Tic's notes do: each step puts it where it started plus how far the pointer has

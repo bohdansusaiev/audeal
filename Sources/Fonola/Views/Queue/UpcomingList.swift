@@ -13,7 +13,7 @@ struct UpcomingList: View {
     @State private var gap: Int?
     @State private var anchor = ListAnchor()
     @State private var position = ScrollPosition()
-    private static let space = "up-next"
+    nonisolated private static let space = "up-next"
 
     private struct Playing: Equatable {
         let index: Int?
