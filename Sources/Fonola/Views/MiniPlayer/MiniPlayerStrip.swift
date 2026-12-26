@@ -110,11 +110,7 @@ struct MiniPlayerStrip: View {
                 .transition(.opacity)
             }
 
-            Button(player.isPlaying ? "Pause" : "Play",
-                   systemImage: player.isPlaying ? "pause.fill" : "play.fill",
-                   action: player.togglePlay)
-                .font(.system(size: 20))
-                .contentTransition(.symbolEffect(.replace))
+            PlayPauseButton(size: 20)
                 .buttonStyle(GlyphButtonStyle(size: 34))
                 .disabled(player.current == nil)
             StepButton(step: player.stepForward)

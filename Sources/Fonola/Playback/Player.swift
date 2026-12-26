@@ -38,7 +38,10 @@ final class Player {
         var outage: TimeInterval = 600
     }
 
-    @ObservationIgnored let nowPlayingQueue = NowPlayingQueue(center: .default())
+    /// Whether the media keys and Control Center are this player's: the app's own alone. A test's would answer whoever
+    /// is at this Mac, pausing with their film and taking its place in Control Center.
+    @ObservationIgnored let hasMediaKeys: Bool
+    @ObservationIgnored let nowPlayingQueue: NowPlayingQueue?
     private(set) var queue: [QueueItem] = []
     private(set) var index: Int?
     private(set) var isPlaying = false
@@ -114,6 +117,8 @@ final class Player {
         }
     }
 
+    /// The song was asked for and isn't heard yet: its stream is being found, or its first seconds loaded.
+    var isStarting: Bool { isPlaying && askedAt != nil }
     var current: QueueItem? { index.map { queue[$0] } }
     var upNext: QueueItem? { nextIndex().map { queue[$0] } }
 
@@ -194,7 +199,7 @@ final class Player {
     @ObservationIgnored private var hasResumed = false
     @ObservationIgnored private var unshuffled: [QueueItem] = []
     /// When the current song was asked for, and from where, until it's heard.
-    @ObservationIgnored private var askedAt: (time: Date, position: Double)?
+    private var askedAt: (time: Date, position: Double)?
     /// The current song isn't loaded (it's from the last launch, the queue ended on it, or it wouldn't load): Play
     /// loads it, from where the playhead is.
     @ObservationIgnored private var needsLoad = false
@@ -203,7 +208,10 @@ final class Player {
     @ObservationIgnored private var isPaused = false
 
     init(resolve: @escaping Resolver, radio: Radio? = nil, report: Report? = nil, musicEdge: MusicEdge? = nil,
-         memory: UserDefaults? = nil, connection: Connection = .shared, patience: Patience = Patience()) {
+         memory: UserDefaults? = nil, connection: Connection = .shared, patience: Patience = Patience(),
+         hasMediaKeys: Bool = false) {
+        self.hasMediaKeys = hasMediaKeys
+        nowPlayingQueue = hasMediaKeys ? NowPlayingQueue(center: .default()) : nil
         self.memory = memory
         self.connection = connection
         self.patience = patience
@@ -226,7 +234,7 @@ final class Player {
             let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? any Error
             MainActor.assumeIsolated { self?.itemBrokeOff(item, error) }
         }
-        registerRemoteCommands()
+        if hasMediaKeys { registerRemoteCommands() }
         OpusServer.shared.refused = { [weak self] deck in self?.streamRefused(on: deck) }
     }
 

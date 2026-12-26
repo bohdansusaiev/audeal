@@ -236,11 +236,7 @@ struct MiniPlayerCover: View {
         HStack(spacing: 16) {
             StepButton(step: player.stepBack)
                 .font(.system(size: 22))
-            Button(player.isPlaying ? "Pause" : "Play",
-                   systemImage: player.isPlaying ? "pause.fill" : "play.fill",
-                   action: player.togglePlay)
-                .font(.system(size: 32))
-                .contentTransition(.symbolEffect(.replace))
+            PlayPauseButton(size: 32)
                 .buttonStyle(GlyphButtonStyle(size: 56))
             StepButton(step: player.stepForward)
                 .font(.system(size: 22))

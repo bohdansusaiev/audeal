@@ -7,11 +7,7 @@ struct MenuBarTransport: View {
     var body: some View {
         HStack(spacing: 18) {
             StepButton(step: player.stepBack)
-            Button(player.isPlaying ? "Pause" : "Play",
-                   systemImage: player.isPlaying ? "pause.fill" : "play.fill",
-                   action: player.togglePlay)
-                .font(.system(size: 22))
-                .contentTransition(.symbolEffect(.replace))
+            PlayPauseButton(size: 22)
             StepButton(step: player.stepForward)
         }
         .font(.system(size: 16))

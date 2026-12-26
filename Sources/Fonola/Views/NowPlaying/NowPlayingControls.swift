@@ -21,15 +21,8 @@ struct NowPlayingTransport: View {
                 shuffle(smallBtn)
             }
             step(player.stepBack, skipBtn)
-            Button(action: player.togglePlay) {
-                Label(player.isPlaying ? "Pause" : "Play",
-                      systemImage: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: (28 * scale).rounded()))
-                    .frame(width: playBtn, height: playBtn)
-                    .contentShape(.circle)
-            }
-            .glassCircle()
-            .contentTransition(.symbolEffect(.replace))
+            PlayPauseButton(size: (28 * scale).rounded(), room: playBtn)
+                .glassCircle()
             step(player.stepForward, skipBtn)
             if player.isOnEpisode {
                 Button(action: player.next) {

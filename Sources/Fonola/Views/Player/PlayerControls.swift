@@ -16,11 +16,7 @@ struct TransportButtons: View {
             Toggle("Shuffle", systemImage: "shuffle", isOn: $player.isShuffled).help("Shuffle")
         }
         StepButton(step: player.stepBack)
-        Button(player.isPlaying ? "Pause" : "Play",
-               systemImage: player.isPlaying ? "pause.fill" : "play.fill",
-               action: player.togglePlay)
-            .font(.system(size: playSize))
-            .contentTransition(.symbolEffect(.replace))
+        PlayPauseButton(size: playSize)
             .help(player.isPlaying ? "Pause (Space)" : "Play (Space)")
         StepButton(step: player.stepForward)
         if !compact, isMusic {
