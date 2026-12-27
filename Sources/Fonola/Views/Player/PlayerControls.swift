@@ -1,36 +1,37 @@
 import SwiftUI
 import YTMKit
 
-/// Shuffle, Previous, Play/Pause, Next, Repeat; in a podcast 15 seconds back, Play/Pause and 30 on. Play is a
-/// little bigger than the others. Each place sets how its toggles look.
+/// Shuffle, Previous, Play/Pause, Next, Repeat; in a podcast 15 seconds back, Play/Pause and 30 on. Each place sets how
+/// its toggles look.
 struct TransportButtons: View {
-    var playSize: CGFloat = 20
-    /// Narrow floating bar: Previous, Play/Pause, Next only (Shuffle and Repeat move into More).
-    var compact = false
+    @Environment(Player.self) private var player
+
+    var body: some View {
+        if !player.isOnEpisode { ShuffleToggle() }
+        StepButtons()
+        if !player.isOnEpisode { RepeatButton() }
+    }
+}
+
+struct ShuffleToggle: View {
     @Environment(Player.self) private var player
 
     var body: some View {
         @Bindable var player = player
-        let isMusic = !player.isOnEpisode
-        if !compact, isMusic {
-            Toggle("Shuffle", systemImage: "shuffle", isOn: $player.isShuffled).help("Shuffle")
-                .transition(.folds)
-        }
+        Toggle("Shuffle", systemImage: "shuffle", isOn: $player.isShuffled).help("Shuffle")
+    }
+}
+
+/// Previous, Play/Pause, a little bigger than the others, and Next.
+struct StepButtons: View {
+    var playSize: CGFloat = 20
+    @Environment(Player.self) private var player
+
+    var body: some View {
         StepButton(step: player.stepBack)
         PlayPauseButton(size: playSize)
             .help(player.isPlaying ? "Pause (Space)" : "Play (Space)")
         StepButton(step: player.stepForward)
-        if !compact, isMusic {
-            RepeatButton().transition(.folds)
-        }
-    }
-}
-
-extension AnyTransition {
-    /// What a narrow player folds into its ⋯: gone before the others move into its place, back once they've made room.
-    static var folds: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(.hover.delay(0.1)),
-                    removal: .opacity.animation(.easeOut(duration: 0.06)))
     }
 }
 
