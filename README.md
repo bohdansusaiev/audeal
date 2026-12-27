@@ -8,7 +8,7 @@
 
 A fast, reliable music player written in Swift that works without a browser.
 
-![macOS 15 or later](https://img.shields.io/badge/macOS-15%20or%20later-2563bb) ![Swift 6](https://img.shields.io/badge/Swift-6-2563bb) [![MIT License](https://img.shields.io/badge/license-MIT-2563bb)](LICENSE)
+![macOS 15 or later](docs/images/badge-macos.svg) ![Swift 6](docs/images/badge-swift.svg) [![MIT License](docs/images/badge-license.svg)](LICENSE)
 
 [Get Audeal](#get-audeal) · [First steps](#first-steps) · [Features](#features) · [Privacy](#privacy) · [Report a bug](https://github.com/bohdansusaiev/audeal/issues)
 
