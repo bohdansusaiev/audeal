@@ -13,16 +13,17 @@ struct PlayerBar: View {
     @State private var scrub = BarScrub()
     @State private var isCompact = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageGlide) private var glide
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 HStack(spacing: 10) {
                     Button(action: openNowPlaying) {
-                        FlyingCover(cover: cover, cornerRadius: 5)
+                        FlyingCover(cover: cover, cornerRadius: Corner.small)
                     }
                     .frame(width: 44, height: 44)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.fading)
                     .pointingHand()
                     .accessibilityLabel("Open Now Playing")
                     PlayingSongButton(spacing: 1, onColor: true)
@@ -41,35 +42,37 @@ struct PlayerBar: View {
             BarTimeline(scrub: scrub).frame(height: 16)
         }
         .font(.system(size: 17))   // big enough to hit without aiming
-        .buttonStyle(GlyphButtonStyle(size: 36))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.large))
         .toggleStyle(GlyphToggleStyle())
         .labelStyle(.iconOnly)
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
         .frame(minWidth: 0, maxWidth: .infinity)   // the room there is, not what's in it
-        .background { BarFill(scrub: scrub).clipShape(.rect(cornerRadius: 20)) }
+        .background { BarFill(scrub: scrub).clipShape(.rect(cornerRadius: Corner.bar)) }
         // The page scrolls on under the bar, and through glass alone its words could be read between the bar's own.
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.72), in: .rect(cornerRadius: 20))
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.72), in: .rect(cornerRadius: Corner.bar))
         .coordinateSpace(.named(BarScrub.space))
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fit($0) }
-        .modifier(PlayerSurface(cornerRadius: 20))
+        // It folds before a panel narrows it, and unfolds once it's wide enough again.
+        .onGeometryChange(for: CGFloat.self) { [room = glide?.narrows == true ? glide?.narrow : nil] in
+            min($0.size.width, room ?? .infinity)
+        } action: { fit($0) }
+        .modifier(PlayerSurface(cornerRadius: Corner.bar))
         .contextMenu { PlayingSongMenu() }
         .padding(12)
     }
 
-    /// It folds before it narrows and unfolds once it has widened: the width told here is the one it's on its way to.
     private func fit(_ width: CGFloat) {
         barWidth = width
         let folds = width < 770
         guard folds != isCompact else { return }
-        withAnimation(folds || reduceMotion ? nil : .snappy(duration: 0.3).delay(0.12)) { isCompact = folds }
+        withAnimation(reduceMotion ? nil : .hover) { isCompact = folds }
     }
 
     /// In pairs: to read, to rate, and the sound with the rest.
     private var extras: some View {
         HStack(spacing: barWidth < 1000 ? 6 : 14) {
             HStack(spacing: 0) {
-                if player.isOnEpisode { SpeedButton() } else if !isCompact { LyricsButton() }
+                if player.isOnEpisode { SpeedButton() } else if !isCompact { LyricsButton().transition(.folds) }
                 UpNextToggle(showsUpNext: $showsUpNext)
             }
             if !player.isOnEpisode {

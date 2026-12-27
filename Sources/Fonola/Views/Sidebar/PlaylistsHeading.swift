@@ -58,7 +58,7 @@ struct PlaylistsHeading: View {
     }
 
     private func fold() {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { showsPlaylists.toggle() }
+        withAnimation(reduceMotion ? nil : .click) { showsPlaylists.toggle() }
     }
 
     private func refresh() { Task { await account.refreshPlaylists() } }
@@ -82,10 +82,11 @@ private struct HeadingButtonStyle: ButtonStyle {
             .rotationEffect(turn)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(hidesIcon ? AnyShapeStyle(.clear) : AnyShapeStyle(hovering ? .primary : .secondary))
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .frame(width: 20, height: 20)
-            .background(hovering ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
-            .contentShape(.rect(cornerRadius: 6))
+            .opacity(configuration.isPressed ? Press.fade : 1)
+            .frame(width: GlyphSize.small, height: GlyphSize.small)
+            .background(hovering ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear),
+                        in: .rect(cornerRadius: Corner.small))
+            .contentShape(.rect(cornerRadius: Corner.small))
             .pointingHand()
             .onHover { hovering = $0 }
     }

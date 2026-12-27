@@ -82,7 +82,7 @@ struct ScrubLine: View {
                             }
                     }
                 }
-                .animation(.easeOut(duration: 0.12), value: isThick)
+                .animation(.hover, value: isThick)
                 .frame(maxHeight: .infinity)
         }
     }

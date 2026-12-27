@@ -101,8 +101,8 @@ struct CollectionHeader: View {
         HStack(alignment: .bottom, spacing: 24) {
             ArtworkView(url: art, fallback: smallArt, size: .card, keepsLast: true)
                 .frame(width: 188, height: 188)
-                .clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 10)))
-                .shadow(color: .black.opacity(0.3), radius: 20, y: 16)
+                .clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: Corner.large)))
+                .coverShadow()
                 .contextMenu { if let origin, own == nil { LibraryMenu(item: origin) } }
             VStack(alignment: .leading, spacing: 4) {
                 Text(kicker).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
@@ -113,7 +113,7 @@ struct CollectionHeader: View {
                 }
                 if !by.isEmpty {
                     Button(by.map(\.name).joined(separator: ", "), action: openArtist)
-                        .buttonStyle(.plain)
+                        .buttonStyle(.fading)
                         .pointingHand()
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.tint)
@@ -239,7 +239,7 @@ struct CollectionHeader: View {
             if let download {
                 let downloaded = downloads.contains(item: download.id)
                 Button(downloaded ? "Remove Download" : "Download",
-                       systemImage: downloaded ? "trash" : "arrow.down", action: toggleDownload)
+                       systemImage: downloaded ? "trash" : "arrow.down.circle", action: toggleDownload)
                     .modifier(IconAlone(isOn: true, name: downloaded ? "Remove Download" : "Download"))
             }
         }

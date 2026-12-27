@@ -128,7 +128,7 @@ extension WindowTests {
             try await film("1-open") { tell(["nowPlaying": true]) }
             try await film("2-close") { tell(["nowPlaying": false]) }
             try await fonola.ask(["nowPlaying": true])
-            try await film("2-info") { try await fonola.elements.control("Track Info").press() }
+            try await film("2-info") { try await fonola.elements.control("Song Info").press() }
             try await film("2-info-close") { tell(["nowPlaying": false]) }
             try await film("3-next") { tell(["upNext": true]) }
             try await film("4-nextclose") { tell(["upNext": false]) }

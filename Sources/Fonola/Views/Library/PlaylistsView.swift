@@ -35,14 +35,14 @@ struct PlaylistsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 if account.isSignedIn, !playlists.isEmpty {
-                    controls(count: playlists.count)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 142), spacing: 18, alignment: .top)],
-                              alignment: .leading, spacing: 22) {
-                        card(likedSongs)
-                        ForEach(LibraryFilter.sorted(playlists.map { .playlist($0) }, by: sort)) { item in
-                            if case .playlist(let playlist) = item { card(playlist) }
+                    controls
+                    let sorted = LibraryFilter.sorted(playlists.map { .playlist($0) }, by: sort)
+                    CardGrid(items: [.playlist(likedSongs)] + sorted.map(PlaylistsCell.item) + [.new],
+                             rowSpacing: 22) { cell in
+                        switch cell {
+                        case .playlist(let playlist), .item(.playlist(let playlist)): card(playlist)
+                        case .new, .item: NewPlaylistCard(make: makePlaylist)
                         }
-                        NewPlaylistCard(make: makePlaylist)
                     }
                 }
             }
@@ -61,10 +61,9 @@ struct PlaylistsView: View {
 
     private func makePlaylist() { newPlaylist?.wrappedValue = NewPlaylistRequest() }
 
-    private func controls(count: Int) -> some View {
+    private var controls: some View {
         HStack(spacing: 16) {
             Spacer()
-            Text("^[\(count) playlist](inflect: true)").foregroundStyle(.secondary).monospacedDigit()
             LibrarySortPicker(sorts: sorts, title: \.self, selection: Binding { sort } set: { picked = $0 })
         }
     }
@@ -167,7 +166,7 @@ private struct PlaylistCoverCard: View {
             .font(.system(size: 14))
             .opacity(isStarting ? 0 : 1)
             .overlay { if isStarting { ProgressView().controlSize(.small) } }
-            .buttonStyle(GlyphButtonStyle(size: 36, onGlass: showsPlay))   // glass on every card's is slow
+            .buttonStyle(GlyphButtonStyle(size: GlyphSize.large, onGlass: showsPlay))   // glass on every card's is slow
             .focused($focused)
             .opacity(showsPlay ? 1 : 0)
     }
@@ -177,5 +176,18 @@ private struct PlaylistCoverCard: View {
         guard playlist.isEditable, let count = playlist.subtitle.split(separator: " • ").last else { return playlist }
         return PlaylistCard(browseID: playlist.browseID, title: playlist.title, subtitle: String(count),
                             thumbnails: playlist.thumbnails, isEditable: true)
+    }
+}
+
+/// Liked Songs, the playlists, and New Playlist… after them.
+private enum PlaylistsCell: Identifiable {
+    case playlist(PlaylistCard), item(ShelfItem), new
+
+    var id: String {
+        switch self {
+        case .playlist(let playlist): playlist.browseID
+        case .item(let item): item.id
+        case .new: "new"
+        }
     }
 }

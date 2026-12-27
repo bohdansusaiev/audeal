@@ -25,7 +25,7 @@ struct PlayPauseButton: View {
         }
         .font(.system(size: size))
         .accessibilityValue(isWaiting ? "Loading" : "")
-        .animation(.easeOut(duration: 0.2), value: isWaiting)
+        .animation(.hover, value: isWaiting)
         .task(id: player.isStarting) { await wait() }
     }
 

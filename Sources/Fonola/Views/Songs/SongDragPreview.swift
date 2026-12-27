@@ -10,7 +10,7 @@ struct SongDragPreview: View {
         HStack(spacing: 10) {
             ArtworkView(url: track.thumbnails.url(atLeast: 64))
                 .frame(width: 32, height: 32)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.title).fontWeight(.medium)
                 Text(track.artists.map(\.name).formatted()).font(.callout).foregroundStyle(.secondary)
@@ -27,6 +27,6 @@ struct SongDragPreview: View {
         }
         .padding(.horizontal, 10)
         .frame(width: 300, height: 46, alignment: .leading)
-        .background(.regularMaterial, in: .rect(cornerRadius: 8))
+        .background(.regularMaterial, in: .rect(cornerRadius: Corner.card))
     }
 }

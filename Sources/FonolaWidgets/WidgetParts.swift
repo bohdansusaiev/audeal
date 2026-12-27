@@ -18,7 +18,7 @@ struct StatusHeader: View {
             }
             Text(isPlaying ? "Now Playing" : "Paused")
         }
-        .font(.system(size: 11.5, weight: .semibold))
+        .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(isPlaying ? Color.ownViolet : .white.opacity(0.6))
         .widgetAccentable()
     }
@@ -32,7 +32,7 @@ struct SongTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(song.title)
-                .font(.system(size: isCompact ? 13 : 15, weight: .semibold))
+                .font(.system(size: isCompact ? 13 : 14, weight: .semibold))
             Text(song.artist)
                 .font(.system(size: isCompact ? 12 : 13))
                 .foregroundStyle(.white.opacity(0.7))
@@ -188,7 +188,7 @@ struct MarkTile: View {
             .fill(.white.opacity(0.35))
             .frame(width: mark, height: mark)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: mark > 30 ? 12 : 10))
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: mark > 30 ? 14 : 10))
             .accessibilityHidden(true)
     }
 }

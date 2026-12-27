@@ -153,7 +153,7 @@ struct Sidebar: View {
                              : appearsActive ? AnyShapeStyle(TextOnGlass()) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: metrics.height, alignment: .leading)
-            .background(.tint.opacity(takesSongs ? 1 : 0), in: .rect(cornerRadius: 10))
+            .background(.tint.opacity(takesSongs ? 1 : 0), in: .rect(cornerRadius: Corner.row))
             .contentShape(.rect)
         }
         .buttonStyle(RowButtonStyle(isSelected: selected))
@@ -216,7 +216,7 @@ struct Sidebar: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 14))
+        .background(.fill.tertiary, in: .rect(cornerRadius: Corner.large))
         .padding(.horizontal, 4)
     }
 }
@@ -277,7 +277,7 @@ struct TopBar: View {
                 AccountButton(isRow: false)
             }
         }
-        .buttonStyle(GlyphButtonStyle(size: 36, onGlass: true))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.large, onGlass: true))
         .labelStyle(.iconOnly)
         .frame(height: WindowChrome.toolbarHeight)
         .padding(.top, WindowChrome.topInset)
@@ -299,7 +299,7 @@ struct TopBar: View {
 
 /// The way back to a sidebar that's hidden, in the bar after the window's buttons. Hiding it is View › Hide Sidebar.
 struct SidebarToggle: View {
-    static let size: CGFloat = 36
+    static let size = GlyphSize.large
     let action: () -> Void
 
     var body: some View {
@@ -321,14 +321,14 @@ struct GlassGroup<Content: View>: View {
             .toggleStyle(GlyphToggleStyle())
             .labelStyle(.iconOnly)
             .padding(4)
-            .modifier(PlayerSurface(cornerRadius: 20))
+            .modifier(PlayerSurface(cornerRadius: Corner.bar))
     }
 }
 
 /// A round icon button: a soft circle or pill under the pointer, a little smaller while pressed; on a
 /// glass circle of its own when it stands alone (Sign In).
 struct GlyphButtonStyle: ButtonStyle {
-    var size: CGFloat = 32
+    var size = GlyphSize.medium
     var width: CGFloat?
     var onGlass = false
 
@@ -353,8 +353,8 @@ struct GlyphButtonStyle: ButtonStyle {
                     if onGlass { Color.clear.modifier(PlayerSurface(cornerRadius: size / 2)) }
                 }
                 .opacity(isEnabled ? 1 : 0.4)
-                .scaleEffect(configuration.isPressed ? 0.92 : 1)
-                .animation(.snappy(duration: 0.25), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed ? Press.shrink : 1)
+                .animation(.click, value: configuration.isPressed)
                 .contentShape(.capsule)
                 .pointingHand()
                 .onHover { hovering = $0 }
@@ -379,7 +379,7 @@ struct RowButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .modifier(RowHighlight(isCurrent: isSelected, cornerRadius: 10))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .modifier(RowHighlight(isCurrent: isSelected))
+            .opacity(configuration.isPressed ? Press.fade : 1)
     }
 }

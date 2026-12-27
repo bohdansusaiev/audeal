@@ -57,7 +57,7 @@ struct CrossfadePreview: View {
         }
         .frame(height: 132)
         .opacity(settings.enabled ? 1 : 0.4)
-        .animation(.easeOut(duration: 0.3), value: settings.enabled)
+        .animation(.click, value: settings.enabled)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(accessibilityText)

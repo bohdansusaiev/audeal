@@ -45,10 +45,9 @@ struct ArtistVideos: View {
                     }
                 }
                 if isOpen {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18),
-                                             count: ShelfView.wideColumns(of: columns)),
-                              alignment: .leading, spacing: 18) {
-                        ForEach(videos.dropFirst(Self.lead)) { card($0, in: videos) }
+                    CardGrid(items: Array(videos.dropFirst(Self.lead)), columns: ShelfView.wideColumns(of: columns),
+                             across: { ShelfView.wideColumns(of: ShelfView.columns(across: $0)) }) {
+                        card($0, in: videos)
                     }
                 }
             }
@@ -66,7 +65,7 @@ struct ArtistVideos: View {
                         .font(.callout.weight(.semibold))
                         .padding(.horizontal, 12)
                 }
-                .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                 .controlSize(.small)
             }
         }
@@ -90,7 +89,7 @@ struct ArtistVideos: View {
         Button { play(video, in: videos) } label: {
             CardView(item: .track(video), aspectRatio: 16 / 9)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .modifier(TrackActions(start: video))
     }

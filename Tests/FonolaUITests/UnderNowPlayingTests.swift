@@ -12,9 +12,9 @@ extension WindowTests {
             try await fonola.press("Song 1", on: "songs")
             try await fonola.open(page)
             try await fonola.ask(["nowPlaying": true])
-            #expect(try await fonola.elements.all.contains { $0.label == "Track Info" })
+            #expect(try await fonola.elements.all.contains { $0.label == "Song Info" })
             try await fonola.pressFind()
-            #expect(try await !fonola.elements.all.contains { $0.label == "Track Info" }, "Now Playing is closed")
+            #expect(try await !fonola.elements.all.contains { $0.label == "Song Info" }, "Now Playing is closed")
             #expect(fonola.window.firstResponder is NSText, "ready to type")
             // Closed any other way, the page has the focus again: Space plays.
             try await fonola.ask(["nowPlaying": true])

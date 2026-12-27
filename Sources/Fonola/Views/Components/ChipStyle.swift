@@ -17,7 +17,7 @@ struct ChipStyle: ToggleStyle {
                             in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .onHover { hovering = $0 }
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])

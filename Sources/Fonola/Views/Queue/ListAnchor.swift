@@ -25,7 +25,7 @@ import SwiftUI
     }
 
     /// How long it takes to go along.
-    static let motion = Animation.smooth(duration: 0.4)
+    static let motion = Animation.opening
 
     /// At the end, a list too short to bring its next song to the top is as near to it as it gets.
     var isThere: Bool { abs(scroll.offset - top) < 2 || (top > scroll.offset && scroll.offset > scroll.end - 2) }

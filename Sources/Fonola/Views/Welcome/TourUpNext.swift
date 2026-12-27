@@ -82,7 +82,7 @@ struct TourUpNext: View {
             Image(systemName: "pause.fill")
             Image(systemName: "forward.fill")
             Image(systemName: "list.bullet")
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(isOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: 32, height: 32)
                 .background { TourRing() }
@@ -135,7 +135,7 @@ struct TourUpNext: View {
         .padding(.horizontal, 8)
         .frame(height: Self.row)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 13)
+            let shape = RoundedRectangle(cornerRadius: Corner.large)
             if isPlaying { shape.fill(PlayingRow()) }
             shape.fill(colorScheme == .dark ? Color(red: 0.23, green: 0.22, blue: 0.29) : .white)
                 .opacity(isLifted ? 1 : 0)
@@ -170,7 +170,7 @@ struct TourUpNext: View {
                 .background(LinearGradient(colors: [.clear, Color(red: 0.06, green: 0.03, blue: 0.02).opacity(0.8)],
                                            startPoint: .top, endPoint: .bottom))
             }
-            .clipShape(.rect(cornerRadius: 16))
+            .clipShape(.rect(cornerRadius: Corner.large))
             .compositingGroup()
             .shadow(color: .black.opacity(0.4), radius: 18, y: 12)
     }

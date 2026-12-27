@@ -21,7 +21,7 @@ struct PlaylistChangeBanner: View {
                     }
             }
         }
-        .animation(.snappy(duration: 0.25), value: saver.change?.id)
+        .animation(.click, value: saver.change?.id)
         .onChange(of: saver.change?.id) { hovering = false }   // a banner going under the pointer never hears it leave
     }
 
@@ -29,7 +29,7 @@ struct PlaylistChangeBanner: View {
         HStack(spacing: 10) {
             ArtworkView(url: change.art ?? change.songs.first?.artworkURL)
                 .frame(width: 28, height: 28)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
             message(change).lineLimit(1)
             if change.canUndo {
                 Divider().frame(height: 20)
@@ -40,13 +40,13 @@ struct PlaylistChangeBanner: View {
                     }
                     .padding(.horizontal, 10)
                 }
-                .buttonStyle(GlyphButtonStyle(size: 28))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
             }
         }
         .padding(.leading, 8)
         .padding(.trailing, change.canUndo ? 6 : 14)
         .frame(height: 44)
-        .modifier(PlayerSurface(cornerRadius: 14))
+        .modifier(PlayerSurface(cornerRadius: Corner.large))
         .onHover { hovering = $0 }
         .accessibilityElement(children: .contain)
     }

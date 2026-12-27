@@ -11,7 +11,7 @@ Heading "Up Next"
 StaticText = Playing from “Songs”
 Button "Clear"
 MenuButton
-Button "Track Info"
+Button "Song Info"
 StaticText = Song 1
 Button "Artist 1"
 Button "Save to Playlist"

@@ -13,13 +13,13 @@ struct CommentThread: View {
         if comment.replies != nil || thread?.replies.isEmpty == false {
             Button(action: toggle) {
                 HStack(spacing: 5) {
-                    Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 10, weight: .bold))
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .bold))
                     Text(isOpen ? String(localized: "Hide replies") : comment.replies ?? String(localized: "Replies"))
                 }
                 .font(.callout.weight(.semibold))
                 .padding(.horizontal, 8)
             }
-            .buttonStyle(GlyphButtonStyle(size: 26))
+            .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
             .padding(.leading, -8)
         }
         if isOpen, let thread {
@@ -29,13 +29,13 @@ struct CommentThread: View {
             } else if thread.continuation != nil {
                 Button(action: showMore) {
                     HStack(spacing: 5) {
-                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
                         Text("Show More Replies")
                     }
                     .font(.callout.weight(.semibold))
                     .padding(.horizontal, 8)
                 }
-                .buttonStyle(GlyphButtonStyle(size: 26))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
                 .padding(.leading, 24)
             }
         }

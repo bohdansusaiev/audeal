@@ -70,10 +70,10 @@ struct MiniPlayerStrip: View {
         HStack(spacing: 8) {
             ArtworkView(url: player.current?.artworkURL)
                 .frame(width: 44, height: 44)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
                 .modifier(OptionalMatchedGeometry(id: "miniCover", namespace: coverNamespace,
                                                   enabled: !reduceMotion))
-                .contentShape(.rect(cornerRadius: 5))
+                .contentShape(.rect(cornerRadius: Corner.small))
                 .onTapGesture(count: 2) { MainWindow.show(openWindow) }
                 .help("Double-click to open Fonola")
             VStack(alignment: .leading, spacing: 1) {
@@ -92,9 +92,9 @@ struct MiniPlayerStrip: View {
             if showsMore {
                 Group {
                     SaveToPlaylistButton(song: player.current, isOpen: $saving)
-                        .buttonStyle(GlyphButtonStyle(size: 28))
+                        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
                     LikeButton(videoID: player.current?.videoID)
-                        .buttonStyle(GlyphButtonStyle(size: 28))
+                        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
                     StepButton(step: player.stepBack)
                         .disabled(player.current == nil)
                 }
@@ -105,13 +105,13 @@ struct MiniPlayerStrip: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .buttonStyle(GlyphButtonStyle(size: 22))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.small))
                 .help("Swipe left for more controls")
                 .transition(.opacity)
             }
 
             PlayPauseButton(size: 20)
-                .buttonStyle(GlyphButtonStyle(size: 34))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.large))
                 .disabled(player.current == nil)
             StepButton(step: player.stepForward)
                 .disabled(player.current == nil)
@@ -122,10 +122,10 @@ struct MiniPlayerStrip: View {
             }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(GlyphButtonStyle(size: 32))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
         .padding(.horizontal, 8)
         .padding(.top, 4)
-        .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.12),
+        .animation(reduceMotion ? nil : .pop,
                    value: showsMore)
     }
 
@@ -150,7 +150,7 @@ struct MiniPlayerStrip: View {
         if reduceMotion {
             revealed = value
         } else {
-            withAnimation(.spring(duration: 0.28, bounce: 0.12)) {
+            withAnimation(.pop) {
                 revealed = value
             }
         }

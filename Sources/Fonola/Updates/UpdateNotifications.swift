@@ -19,8 +19,8 @@ enum UpdateNotifications {
             return devLog("update: notifications not allowed; the menu bar panel still offers it")
         }
         let content = UNMutableNotificationContent()
-        content.title = "Fonola v\(release.version) is available"
-        content.body = "You have v\(current). Click to see what’s new."
+        content.title = "Fonola \(release.version) is available"
+        content.body = "You have \(current). Click to see what’s new."
         let request = UNNotificationRequest(identifier: prefix + release.version, content: content, trigger: nil)
         try? await center.add(request)
     }

@@ -69,7 +69,7 @@ struct DownloadsView: View {
     private var breadcrumbs: some View {
         HStack(spacing: 6) {
             Button("Downloads") { path.removeAll() }
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .foregroundStyle(.secondary)
             ForEach(Array(path.enumerated()), id: \.element.id) { index, node in
@@ -80,7 +80,7 @@ struct DownloadsView: View {
                     Text(node.title).fontWeight(.semibold)
                 } else {
                     Button(node.title) { path = Array(path.prefix(index + 1)) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.fading)
                         .pointingHand()
                         .foregroundStyle(.secondary)
                 }
@@ -161,9 +161,8 @@ struct DownloadsView: View {
                     } label: {
                         TrackRow(track: track)
                     }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(start: track))
-                    Divider()
+                    .buttonStyle(.fading)
+                    .modifier(TrackActions(start: track, isRow: true))
                 }
             }
         case .albums:

@@ -22,7 +22,7 @@ struct SyncedLyricLine: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .font(.system(size: textSize.points * scale, weight: .bold))
         .lineSpacing(textSize.scaled(6) * scale)

@@ -32,8 +32,8 @@ struct CommentBox: View {
                     Spacer(minLength: 4)
                     Button("Don’t Reply", systemImage: "xmark", action: stopReplying)
                         .labelStyle(.iconOnly)
-                        .font(.system(size: 9, weight: .bold))
-                        .buttonStyle(GlyphButtonStyle(size: 20))
+                        .font(.system(size: 11, weight: .bold))
+                        .buttonStyle(GlyphButtonStyle(size: GlyphSize.small))
                         .background(.white.opacity(0.12), in: .circle)
                         .help("Don’t reply")
                 }
@@ -86,6 +86,7 @@ struct CommentBox: View {
                     Spacer(minLength: 4)
                     Button("Cancel", action: cancel)
                         .buttonStyle(.bordered)
+                        .tint(.primary)
                         .pointingHand()
                         .fixedSize()
                         .layoutPriority(1)

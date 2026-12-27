@@ -19,7 +19,7 @@ struct CommentSortMenu: View {
             HStack(spacing: 5) {
                 Image(systemName: "line.3.horizontal.decrease")
                 Text(title)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
             .font(.callout.weight(.medium))
             .padding(.horizontal, 10)
@@ -28,7 +28,7 @@ struct CommentSortMenu: View {
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(GlyphButtonStyle(size: 28))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
         .fixedSize()
         .disabled(sorts.count < 2 || comments.isSorting)
         .help("Sort comments")

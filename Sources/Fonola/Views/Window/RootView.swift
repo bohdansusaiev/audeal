@@ -53,10 +53,15 @@ private struct PageStatus<Status: View>: ViewModifier {
 private struct ShelfColumns: ViewModifier {
     @Binding var columns: Int
     @Environment(\.pageMargins) private var margins
+    @Environment(\.pageGlide) private var glide
 
     func body(content: Content) -> some View {
         let sides = margins.leading + margins.trailing
-        content.onGeometryChange(for: Int.self) { ShelfView.columns(across: $0.size.width - 8 - sides) } action: {
+        // While a panel moves, as many as the wider page has: the grids know which of them go (`CardGrid`).
+        let most = glide.map { ShelfView.columns(across: $0.wide) }
+        content.onGeometryChange(for: Int.self) {
+            most ?? ShelfView.columns(across: $0.size.width - 8 - sides)
+        } action: {
             columns = $0
         }
     }
@@ -66,7 +71,7 @@ private struct ShelfColumns: ViewModifier {
 /// window's edges, the page beside it up to the window's top, the player along the bottom, and
 /// Up Next at the other side, as the sidebar is at this one.
 struct RootView: View {
-    private static let panelAnimation = Animation.smooth(duration: 0.4)
+    private static let panelAnimation = Animation.opening
     private static let minSidebarWidth: CGFloat = 244
     private static let maxSidebarWidth: CGFloat = 420
     private static let collapsedLeadingInset = WindowChrome.sideInset
@@ -109,10 +114,6 @@ struct RootView: View {
     /// also flew from the sidebar's to the bar's, across its buttons, as the sidebar went.
     private var playerIsInSidebar: Bool { style == .sidebar && showsSidebar }
 
-    private var pageReach: CGFloat { 4 + contentLeading }
-
-    private var pageTrailingReach: CGFloat { 4 + contentTrailing }
-
     /// At the window's other side, from its top to its bottom, as the sidebar is.
     private var upNext: some View {
         let floats = WindowChrome.sidebarFloats
@@ -142,6 +143,8 @@ struct RootView: View {
     @State private var places = PagePlaces()
     @State private var showsSidebar = true
     @State private var showsUpNext = false
+    /// What the panels took of the window before the last change (`PageRoom`).
+    @State private var lastRoom: [CGFloat] = [0, 0]
     @State private var showsNowPlaying = false
     @State private var isFullScreen = false
     /// ⇧⌘S: the + of the player on screen opens Save to Playlist.
@@ -182,24 +185,10 @@ struct RootView: View {
                 .environment(\.pagePlace, places.place(of: placeID(selection)))
                 .id(selection.sharedPage)
                 .transition(.rise(reduceMotion: reduceMotion))
-                // Its scroll view runs on under the sidebar and Up Next to the window's edges, its content
-                // where it was (pageMargins): the blur macOS draws under the top bar spans a scroll view.
-                .contentMargins(.leading, pageReach, for: .scrollContent)
-                .contentMargins(.trailing, pageTrailingReach, for: .scrollContent)
-                .environment(\.pageMargins,
-                             EdgeInsets(top: 0, leading: pageReach, bottom: 0, trailing: pageTrailingReach))
                 .environment(\.pageTop, showsSidebar ? WindowChrome.pageTop
                              : WindowChrome.topInset + WindowChrome.toolbarHeight + WindowChrome.panelGap)
-                .padding(.leading, -pageReach)
-                .padding(.trailing, -pageTrailingReach)
-                .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .holdsWhileZooming(sides: contentLeading + contentTrailing)
+                .modifier(RunsUnderPanels())
                 .scrollBounceBehavior(.basedOnSize)
-                // Up Next or Sidebar coming or going: the page takes its new width at once without
-                // wobbling/reflowing mid-way, while the outer container shifts smoothly with the panel.
-                .transaction(value: showsUpNext) { $0.animation = nil }
-                .transaction(value: showsSidebar) { $0.animation = nil }
                 // The window's first focus, and again on each new page (its old one going
                 // took focus with it): not the search field (Space would type into it) nor,
                 // with keyboard navigation on, Shuffle. defaultFocus alone loses.
@@ -216,11 +205,11 @@ struct RootView: View {
                         pageHasFocus = true
                     }
                 }
-                .linkDrop(.play, cornerRadius: 16)
+                .linkDrop(.play, cornerRadius: Corner.large)
                 .overlay {
                     PageSwipe(travel: pageTravel)
                 }
-            .animation(.spring(duration: 0.4, bounce: 0.2), value: selection)
+            .animation(.opening, value: selection)
             .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
                 if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
             }
@@ -229,14 +218,14 @@ struct RootView: View {
                 // The sidebar's player card hides with the sidebar: the floating bar has the player meanwhile.
                 if !playerIsInSidebar { PlayerBar(showsUpNext: $showsUpNext, cover: barCover) }
             }
-            .padding(.leading, contentLeading)
-            .padding(.trailing, contentTrailing)
+            .modifier(PageRoom(leading: contentLeading, trailing: contentTrailing,
+                               target: [contentLeading, contentTrailing], last: lastRoom, windowWidth: windowWidth))
             // The strip over the page: the page scrolls on under it, its content starting below.
             .topBar(spacing: WindowChrome.panelGap) {
                 TopBar(goBack: showsBack ? { travel(from: &back, to: &forward) } : nil,
                        showsSidebar: showsSidebar, showSidebar: { showsSidebar = true },
                        movesWindow: !selection.hasSearchField || !showsSidebar)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsBack)
+                    .animation(reduceMotion ? nil : .hover, value: showsBack)
                     // Full screen: below the menu bar; with the window's buttons over the page, on a sheet of blur.
                     .background(alignment: .bottom) {
                         if !showsSidebar {
@@ -275,14 +264,14 @@ struct RootView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredWidth = $0 }
         .modifier(SidebarFitsWindow(windowWidth: windowWidth, room: barIsBetween ? SidebarFitsWindow.roomBesideUpNext
                                     : SidebarFitsWindow.roomForSidebar, showsSidebar: $showsSidebar))
+        .onChange(of: [contentLeading, contentTrailing]) { old, _ in lastRoom = old }
         .animation(reduceMotion ? nil : Self.panelAnimation, value: showsUpNext)
         .animation(reduceMotion ? nil : Self.panelAnimation, value: showsSidebar)
-        // Not on the page itself: a view of AppKit's there had VoiceOver read the page before the sidebar.
-        .background { WindowWash().crossfadesPage(on: [showsUpNext, showsSidebar], duration: 0.24) }
+        .background { WindowWash() }
         .background {
             Button("Search") { openSearch(in: SearchContext(for: selection)) }
             .keyboardShortcut("f")
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .opacity(0)
             .accessibilityHidden(true)
         }
@@ -352,7 +341,7 @@ struct RootView: View {
                 .transition(.nowPlaying(reduceMotion: reduceMotion))
             }
         }
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: showsNowPlaying)
+        .animation(.opening, value: showsNowPlaying)
         .environment(\.showsNowPlaying, $showsNowPlaying)
         .environment(\.isFullScreen, isFullScreen)
         .environment(reveal)

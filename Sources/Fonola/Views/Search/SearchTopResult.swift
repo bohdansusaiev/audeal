@@ -18,14 +18,14 @@ struct SearchTopResult: View {
                 } label: {
                     CardView(item: top, size: 180)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .modifier(TrackActions(start: track))
             } else if let top {
                 PageLink(item: top) { CardView(item: top, size: 180).modifier(SubscribedBadge(item: top)) }
             } else {
                 VStack(alignment: .leading, spacing: 5) {
-                    RoundedRectangle(cornerRadius: 8).frame(width: 180, height: 180)
+                    RoundedRectangle(cornerRadius: Corner.card).frame(width: 180, height: 180)
                     Capsule().frame(width: 110, height: 11).frame(height: 16)
                     Capsule().frame(width: 150, height: 9).frame(height: 12)
                 }

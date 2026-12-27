@@ -16,6 +16,6 @@ struct ReleaseNotesList: View {
             .padding(14)
         }
         .frame(height: 260)
-        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+        .background(.fill.quinary, in: .rect(cornerRadius: Corner.card))
     }
 }

@@ -77,7 +77,7 @@ struct WelcomeTour: View {
                 .padding(.top, 18)
                 .padding(.bottom, 7)
             words
-                .font(.system(size: 15))
+                .font(.system(size: 14))
                 .foregroundStyle(QuietOnGlass())
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
@@ -180,7 +180,7 @@ struct WelcomeTour: View {
 
     private func quiet(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title).foregroundStyle(QuietOnGlass()).padding(.horizontal, 12) }
-            .buttonStyle(GlyphButtonStyle(size: 32))
+            .buttonStyle(GlyphButtonStyle(size: GlyphSize.large))
     }
 
     /// ← and → turn the pages too.

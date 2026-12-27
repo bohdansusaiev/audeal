@@ -37,7 +37,7 @@ struct PlaybackPane: View {
             Section("Exceptions") {
                 Toggle(isOn: $player.settings.gaplessAlbums) {
                     Text("Albums in order play gapless")
-                    Text("No crossfade between consecutive tracks of an album.")
+                    Text("No crossfade between consecutive songs of an album.")
                 }
                 Toggle(isOn: $player.settings.quickFadeOnSkip) {
                     Text("Quick fade when you skip")

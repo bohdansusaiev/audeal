@@ -29,7 +29,7 @@ struct MiniPlayerPanel: View {
             HStack {
                 Spacer()
                 Button("Clear") { player.clearUpcoming() }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.fading)
                     .pointingHand()
                     .font(.caption)
                     .foregroundStyle(.secondary)

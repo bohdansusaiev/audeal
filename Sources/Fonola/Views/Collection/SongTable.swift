@@ -40,14 +40,11 @@ struct SongTable: View {
                         likes: Bool = false) -> [Columns.Width] {
         let cells: [Columns.Width] = numbered ? [.fixed(28), .share(1)]
             : albums ? [.share(1.5), .share(1), .share(1)] : [.share(1.5), .share(1)]
-        return (handles ? [.fixed(14)] : []) + cells + (likes ? [.fixed(44)] : []) + [.fixed(76)]
+        return (handles ? [.fixed(14)] : []) + cells + (likes ? [.fixed(44)] : []) + [.fixed(92)]
     }
 
-    /// Room for a cover of `coverSize`; an album's rows have none.
-    static func rowHeight(numbered: Bool) -> CGFloat { numbered ? 46 : 56 }
-    static let coverSize: CGFloat = 40
-    /// A point over the Mac's 13, for reading a long list from further off.
-    static let textSize: CGFloat = 15
+    /// As every list's; an album's rows have no covers and are lower.
+    static func rowHeight(numbered: Bool) -> CGFloat { numbered ? 46 : RowSize.height }
 
     private var rowHeight: CGFloat { Self.rowHeight(numbered: numbered) }
 
@@ -130,7 +127,7 @@ struct SongTable: View {
     private func heading(_ title: String) -> some View {
         Text(title)
             .font(.title.bold())
-            .padding(.horizontal, 10)
+            .padding(.horizontal, RowSize.inset)
             .padding(.bottom, 6)
             .frame(maxWidth: .infinity, minHeight: rowHeight, maxHeight: rowHeight, alignment: .bottomLeading)
             .accessibilityAddTraits(.isHeader)
@@ -156,7 +153,7 @@ struct SongTable: View {
         }
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, RowSize.inset)
         .frame(height: 26)
         .accessibilityHidden(true)
     }

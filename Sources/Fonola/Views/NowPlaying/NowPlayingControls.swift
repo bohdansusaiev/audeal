@@ -38,7 +38,7 @@ struct NowPlayingTransport: View {
         }
         .toggleStyle(.button)
         .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
     }
 
@@ -88,52 +88,13 @@ struct NowPlayingTransport: View {
 struct NowPlayingMoreMenu: View {
     let item: QueueItem?
     var size: CGFloat = 36
-    @Environment(Player.self) private var player
-    @Environment(Account.self) private var account
-    @Environment(Downloads.self) private var downloads
-    @Environment(\.page) private var page
-    @Environment(\.showsNowPlaying) private var showsNowPlaying
 
     var body: some View {
         Menu {
-            if let item, let url = URL(string: "https://music.youtube.com/watch?v=\(item.videoID)") {
-                let track = Track(item)
-                Button("Start Radio", systemImage: "dot.radiowaves.left.and.right", action: startRadio)
+            if let item {
+                SongMenu(track: Track(item), showsPlayNext: false, showsAddToQueue: false)
                 Divider()
-                if account.isSignedIn {
-                    let liked = account.likedIDs.contains(item.videoID)
-                    let disliked = account.dislikedIDs.contains(item.videoID)
-                    if !liked {
-                        if disliked {
-                            Button("Remove Dislike", systemImage: "hand.thumbsdown.slash") {
-                                Task { await account.rate(item.videoID, .indifferent) }
-                            }
-                        } else {
-                            Button("Dislike", systemImage: "hand.thumbsdown") {
-                                Task { await account.rate(item.videoID, .dislike) }
-                            }
-                        }
-                    }
-                    LibraryMenu(item: .track(track))
-                    AddToPlaylistMenu(tracks: [track])
-                }
-                let downloaded = downloads.contains(item.videoID)
-                Button(downloaded ? "Remove Download" : "Download",
-                       systemImage: downloaded ? "trash" : "arrow.down.circle") {
-                    if downloaded { downloads.remove(videoID: item.videoID) } else { downloads.download(track) }
-                }
-                Divider()
-                if let artistID = item.artistID {
-                    let isShow = artistID.hasPrefix("MPSP")
-                    Button(isShow ? "Go to Podcast" : "Go to Artist",
-                           systemImage: isShow ? "mic" : "music.microphone") { open(.by(artistID)) }
-                }
-                if let albumID = item.albumID {
-                    Button("Go to Album", systemImage: "square.stack") { open(.collection(albumID)) }
-                }
-                Divider()
-                Button("Copy Link", systemImage: "link") { copy(url) }
-                ShareMenuItem(item: url)
+                PlayingOptions()
             }
         } label: {
             Label("More", systemImage: "ellipsis")
@@ -143,25 +104,10 @@ struct NowPlayingMoreMenu: View {
         .labelStyle(.iconOnly)
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .glassCircle()
         .opacity(item == nil ? 0.4 : 1)
         .disabled(item == nil)
-    }
-
-    private func startRadio() {
-        guard let item else { return }
-        Task { await player.playRadio(from: item) }
-    }
-
-    private func open(_ target: SidebarItem) {
-        showsNowPlaying?.wrappedValue = false
-        page?.wrappedValue = target
-    }
-
-    private func copy(_ url: URL) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(url.absoluteString, forType: .string)
     }
 }

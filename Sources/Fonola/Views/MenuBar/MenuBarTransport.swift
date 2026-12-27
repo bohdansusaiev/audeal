@@ -12,7 +12,7 @@ struct MenuBarTransport: View {
         }
         .font(.system(size: 16))
         .labelStyle(.iconOnly)
-        .buttonStyle(GlyphButtonStyle(size: 34))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.large))
         .frame(maxWidth: .infinity)
         .disabled(player.current == nil)
     }

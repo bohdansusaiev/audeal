@@ -6,16 +6,11 @@ import YTMKit
 struct ArtistSongRow: View {
     let track: Track
     @Environment(Player.self) private var player
-    @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("accent") private var accent = AccentChoice.standard
 
     var body: some View {
         let isCurrent = player.current?.videoID == track.videoID
-        HStack(spacing: 12) {
-            ArtworkView(url: track.thumbnails.url(atLeast: 68), size: .row)
-                .frame(width: 34, height: 34)
-                .playingBars(isCurrent, isPlaying: player.isPlaying)
-                .clipShape(.rect(cornerRadius: 5))
+        HStack(spacing: RowSize.spacing) {
+            RowCover(url: track.thumbnails.url(atLeast: 80), isCurrent: isCurrent)
             ViewThatFits(in: .horizontal) {
                 if let plays = track.plays {
                     HStack(spacing: 12) {
@@ -25,24 +20,18 @@ struct ArtistSongRow: View {
                 }
                 names(isCurrent).frame(maxWidth: .infinity, alignment: .leading)
             }
+            if track.isExplicit { ExplicitMark() }
             DownloadedBadge(videoID: track.videoID)
-            if let duration = track.duration {
-                Text(timeText(duration)).monospacedDigit().foregroundStyle(.secondary)
-                    .frame(minWidth: 34, alignment: .trailing)
-            }
+            RowEnd { Text(track.duration.map(timeText) ?? "") }
         }
-        .padding(.horizontal, 6)
-        .frame(height: 46)
-        .contentShape(.rect)
-        .modifier(RowHighlight(isPlaying: isCurrent))
+        .rowLook(isPlaying: isCurrent)
     }
 
     private func names(_ isCurrent: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(track.title)
                 .fontWeight(.medium)
-                .foregroundStyle(isCurrent ? AnyShapeStyle(accent.accessibleText(for: colorScheme))
-                                           : AnyShapeStyle(.primary))
+                .playingName(isCurrent)
             if let album = track.album?.name, !album.isEmpty {
                 Text(album).font(.callout).foregroundStyle(.secondary)
             }

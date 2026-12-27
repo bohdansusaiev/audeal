@@ -26,7 +26,7 @@ struct SearchSeeAllCard: View {
     let action: () -> Void
 
     var body: some View {
-        let shape = isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 8))
+        let shape = isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: Corner.card))
         Button(action: action) {
             VStack(alignment: .leading, spacing: 5) {
                 Color.clear
@@ -47,7 +47,7 @@ struct SearchSeeAllCard: View {
             }
             .modifier(CardHover())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .accessibilityLabel("See all results for \(title)")
     }
@@ -102,6 +102,18 @@ extension SearchFilter {
         case .playlist(let p): p.browseID.hasPrefix("MPSP") ? .podcasts : .playlists
         case .track(let t): t.isEpisode == true ? .podcasts : (t.isVideo ? .videos : .songs)
         case .button: nil
+        }
+    }
+}
+
+/// What a grid of results holds: what was found, and See all after it.
+enum SearchCell: Identifiable {
+    case hit(MusicHit), seeAll
+
+    var id: String {
+        switch self {
+        case .hit(let hit): "hit \(hit.id)"
+        case .seeAll: "seeAll"
         }
     }
 }

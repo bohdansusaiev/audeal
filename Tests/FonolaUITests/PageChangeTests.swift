@@ -30,7 +30,7 @@ extension WindowTests {
             try await fonola.press("Song 1", on: "songs")
             try await fonola.ask(["nowPlaying": true])
             let hidden = fonola.scrollViews.filter { fonola.opacity($0.layer) < 0.01 }
-            try await fonola.press("Track Info")
+            try await fonola.press("Song Info")
             try await Task.sleep(for: .milliseconds(700))
             weak let card = hidden.first { fonola.opacity($0.layer) > 0.9 }
             let place = try #require(card.map { $0.convert($0.bounds, to: nil) }, "the card's, in sight now")
@@ -81,7 +81,7 @@ extension WindowTests {
             song.albumID = "MPREb_1"
             fonola.player.play([song])
             try await fonola.ask(["nowPlaying": true])
-            try await fonola.press("Track Info")
+            try await fonola.press("Song Info")
             try await fonola.press("Album")
             #expect(fonola.player.queue.count == 1)
             try await fonola.press("4, Keep Yourself Alive")

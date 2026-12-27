@@ -56,7 +56,7 @@ struct SaveToPlaylistPopover: View {
         HStack(spacing: 10) {
             cover
                 .frame(width: 40, height: 40)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
             VStack(alignment: .leading, spacing: 1) {
                 if let song = songs.first, songs.count == 1 {
                     Text(song.title).fontWeight(.semibold)

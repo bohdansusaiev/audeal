@@ -18,7 +18,7 @@ struct LatestVideo: View {
                 Text("Latest video").font(.title.bold()).accessibilityAddTraits(.isHeader)
                     .frame(minHeight: 28)   // level with the headings beside it, which have See all
                 Button(action: { play(video) }) { picture(video) }
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .modifier(TrackActions(start: video))
                 .onHover { hovering = $0 }
@@ -60,10 +60,10 @@ struct LatestVideo: View {
                     .background(.white.opacity(0.92), in: .circle)
                     .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
                     .opacity(hovering ? 1 : 0)
-                    .animation(.easeOut(duration: 0.15), value: hovering)
+                    .animation(.hover, value: hovering)
             }
             .playingBars(player.current?.videoID == video.videoID, isPlaying: player.isPlaying)
-            .clipShape(.rect(cornerRadius: 12))
-            .contentShape(.rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: Corner.large))
+            .contentShape(.rect(cornerRadius: Corner.large))
     }
 }

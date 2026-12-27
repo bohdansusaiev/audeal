@@ -45,8 +45,8 @@ private struct CapsuleSwitchStyle: ToggleStyle {
                 .frame(height: QueueSwitches.height)
                 .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .capsule)
                 .overlay { if hovering { Capsule().fill(.primary.opacity(0.06)) } }
-                .opacity(configuration.isPressed ? 0.8 : 1)
-                .animation(.easeOut(duration: 0.2), value: isOn)
+                .opacity(configuration.isPressed ? Press.fade : 1)
+                .animation(.click, value: isOn)
                 .contentShape(.capsule)
                 .pointingHand()
                 .onHover { hovering = $0 }

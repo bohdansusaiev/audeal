@@ -69,7 +69,6 @@ struct SearchablePage<Content: View>: View {
                 }
                 .padding(.horizontal, 4)
                 .padding(margins)
-                .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: margins.trailing)   // with Up Next
                 .padding(.top, isFullScreen ? 16 : WindowChrome.pageTop < pageTop ? 0 : Self.lift)
             }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { pageBottom = $0 }
@@ -110,7 +109,7 @@ struct SearchablePage<Content: View>: View {
             } else {   // as in any macOS search field
                 Button("Clear Search", systemImage: "xmark", action: clear)
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .buttonStyle(GlyphButtonStyle(size: SearchPanel.removeSize))
                     .foregroundStyle(.secondary)
                     .padding(.trailing, SearchPanel.removeInset)
@@ -123,8 +122,8 @@ struct SearchablePage<Content: View>: View {
             SearchPanel(sections: sections, isWaiting: menu.isWaiting,
                         typed: query.trimmingCharacters(in: .whitespaces), picked: picked,
                         maxHeight: pageBottom - fieldTop - 12, choose: choose,
-                        remove: { search in withMotion(.smooth(duration: 0.25)) { remove(search) } },
-                        removeAll: { withMotion(.smooth(duration: 0.25)) { account.searches.removeAll() } })
+                        remove: { search in withMotion(.click) { remove(search) } },
+                        removeAll: { withMotion(.click) { account.searches.removeAll() } })
                 .background { PressOutside(isOn: hasCursor) { if hasCursor { leave() } } }
         }
     }

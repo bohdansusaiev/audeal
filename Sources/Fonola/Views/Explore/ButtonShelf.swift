@@ -23,7 +23,7 @@ struct ButtonShelf: View {
                                 .font(.callout.weight(.semibold))
                                 .padding(.horizontal, 12)
                         }
-                        .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                     }
                 }
             }
@@ -33,7 +33,7 @@ struct ButtonShelf: View {
                     Button { open(button) } label: {
                         BrowseButtonLabel(button: button, isNav: isNav)
                     }
-                    .buttonStyle(ChipButtonStyle(cornerRadius: isNav ? 12 : 10))
+                    .buttonStyle(ChipButtonStyle(cornerRadius: Corner.row))
                 }
             }
         }

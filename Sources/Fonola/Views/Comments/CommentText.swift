@@ -23,7 +23,7 @@ struct CommentText: View {
             CommentWords(words: words(shortcuts), lineLimit: isExpanded ? 0 : 4) { player.play(at: $0) }
             if isLong {
                 Button(isExpanded ? "Show Less" : "Read More") { isExpanded.toggle() }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.fading)
                     .pointingHand()
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)

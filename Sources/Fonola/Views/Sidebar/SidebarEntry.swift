@@ -96,7 +96,7 @@ struct SidebarEntryMenu: View {
     var body: some View {
         if let entry {
             Button("Hide from Sidebar", systemImage: "eye.slash") {
-                withMotion(.snappy(duration: 0.2)) { hidden[shows: entry] = false }
+                withMotion(.click) { hidden[shows: entry] = false }
             }
             Divider()
         }

@@ -14,15 +14,12 @@ struct HistoryRow: View {
         let track = item.track
         let isCurrent = player.current?.videoID == track.videoID
         Button(action: play) {
-            HStack(spacing: 12) {
-                ArtworkView(url: track.thumbnails.url(atLeast: 68), size: .row)
-                    .frame(width: 34, height: 34)
-                    .playingBars(isCurrent, isPlaying: player.isPlaying)
-                    .clipShape(.rect(cornerRadius: 5))
+            HStack(spacing: RowSize.spacing) {
+                RowCover(url: track.thumbnails.url(atLeast: 80), isCurrent: isCurrent)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(track.title)
                         .fontWeight(.medium)
-                        .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                        .playingName(isCurrent)
                     Text(([track.artists.map(\.name).joined(separator: ", ")] + [track.album?.name].compactMap { $0 })
                             .joined(separator: " · "))
                         .font(.callout)
@@ -30,27 +27,23 @@ struct HistoryRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                if track.isExplicit {
-                    Image(systemName: "e.square.fill").foregroundStyle(.secondary).accessibilityLabel("Explicit")
-                }
+                if track.isExplicit { ExplicitMark() }
                 DownloadedBadge(videoID: track.videoID)
-                if let duration = track.duration {
-                    Text(timeText(duration)).monospacedDigit().foregroundStyle(.secondary)
-                }
+                RowEnd { Text(track.duration.map(timeText) ?? "") }
             }
-            .padding(.horizontal, 6)
-            .frame(height: 46)
-            .contentShape(.rect)
-            .modifier(RowHighlight(isPlaying: isCurrent))
+            .rowLook(isPlaying: isCurrent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .songDrag { [track] }
-        .contextMenu {
-            SongMenu(track: track)
-            if item.feedbackToken != nil {
-                Divider()
-                Button("Remove from History", systemImage: "clock.badge.xmark", action: removeFromHistory)
-            }
+        .contextMenu { menu }
+        .modifier(RowMore { menu })
+    }
+
+    @ViewBuilder private var menu: some View {
+        SongMenu(track: item.track)
+        if item.feedbackToken != nil {
+            Divider()
+            Button("Remove from History", systemImage: "clock.badge.xmark", action: removeFromHistory)
         }
     }
 

@@ -15,7 +15,7 @@ struct RowLinkStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .underline(hovering)
-                .opacity(configuration.isPressed ? 0.7 : 1)
+                .opacity(configuration.isPressed ? Press.fade : 1)
                 .pointingHand()
                 .onHover { hovering = $0 }
         }

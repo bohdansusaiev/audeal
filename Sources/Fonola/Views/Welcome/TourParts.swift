@@ -96,16 +96,15 @@ struct TourWindow: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20)
+        let shape = RoundedRectangle(cornerRadius: Corner.bar)
         content
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .background {
                 ZStack {
-                    Rectangle().fill(colorScheme == .dark ? Color(red: 0.06, green: 0.06, blue: 0.075)
-                                                          : Color(red: 0.953, green: 0.953, blue: 0.965))
+                    Rectangle().fill(Color.canvas)
                     EllipticalGradient(colors: [Color(red: 0.8, green: 0.59, blue: 0.27).opacity(0.5), .clear],
                                        center: UnitPoint(x: 0.3, y: -0.1), endRadiusFraction: 0.75)
-                    EllipticalGradient(colors: [Color(red: 0.38, green: 0.27, blue: 0.85).opacity(0.3), .clear],
+                    EllipticalGradient(colors: [Color.accentColor.opacity(0.3), .clear],
                                        center: UnitPoint(x: 0.95, y: 0), endRadiusFraction: 0.6)
                 }
             }

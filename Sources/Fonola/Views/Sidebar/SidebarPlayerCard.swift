@@ -19,15 +19,17 @@ struct SidebarPlayerCard: View {
         VStack(spacing: 4) {
             HStack(spacing: 9) {
                 Button(action: openNowPlaying) {
-                    FlyingCover(cover: cover, cornerRadius: 5)
+                    FlyingCover(cover: cover, cornerRadius: Corner.small)
                 }
                 .frame(width: 44, height: 44)
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .accessibilityLabel("Open Now Playing")
                 PlayingSongButton(spacing: 1, fills: true, onColor: true)
                     .help(songHelp)   // a long title is cut short here
-                if !isDetailed { UpNextToggle(showsUpNext: $showsUpNext).buttonStyle(GlyphButtonStyle(size: 28)) }
+                if !isDetailed {
+                    UpNextToggle(showsUpNext: $showsUpNext).buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
+                }
             }
             BarTimeline(scrub: scrub).frame(height: 16)
             HStack(spacing: 0) {
@@ -40,15 +42,15 @@ struct SidebarPlayerCard: View {
             if isDetailed { HStack(spacing: 0) { extras.frame(maxWidth: .infinity) } }
         }
         .font(.system(size: 16))
-        .buttonStyle(GlyphButtonStyle(size: 34))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.large))
         .toggleStyle(GlyphToggleStyle())
         .labelStyle(.iconOnly)
         .padding(.horizontal, 8)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background { BarFill(scrub: scrub).clipShape(.rect(cornerRadius: 16)) }
+        .background { BarFill(scrub: scrub).clipShape(.rect(cornerRadius: Corner.large)) }
         .coordinateSpace(.named(BarScrub.space))
-        .modifier(PlayerSurface(cornerRadius: 16))
+        .modifier(PlayerSurface(cornerRadius: Corner.large))
         .modifier(SavePopover(song: player.current, arrowEdge: .top,
                               answersShortcut: !isDetailed && answersShortcut, saving: $saving))
         .contextMenu {

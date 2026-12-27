@@ -129,25 +129,20 @@ struct LibraryView: View {
             } else if section == .albums {
                 Toggle("Saved to library", isOn: $filterSaved)
                     .toggleStyle(ChipStyle())
-                if allowsDateGrouping {
-                    Toggle("Group by date", isOn: $groupByDate)
-                        .toggleStyle(ChipStyle())
-                }
             }
             Spacer(minLength: 0)
+            if allowsDateGrouping {
+                PageMenu(title: "Group by", choices: [String(localized: "None"), String(localized: "Date")],
+                         picked: groupByDate ? 1 : 0) { groupByDate = $0 == 1 }
+                    .padding(.trailing, 8)
+            }
             if !orders.isEmpty { LibrarySortPicker(sorts: orders, title: \.self, selection: order) }
         }
     }
 
     private func cardGrid(_ list: [ShelfItem]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 142), spacing: 18)], alignment: .leading, spacing: 22) {
-            ForEach(list) { item in
-                PageLink(item: item) {
-                    CardView(item: item,
-                             alignment: item.isArtist ? .center : .leading,
-                             hidesSubtitle: hidesArtistSubtitle)
-                }
-            }
+        CardGrid(items: list, rowSpacing: 22) { item in
+            PageLink(item: item) { CardView(item: item, hidesSubtitle: hidesArtistSubtitle) }
         }
     }
 
@@ -160,7 +155,9 @@ struct LibraryView: View {
         } else if page == nil && visible.isEmpty {
             ProgressView()
         } else if visible.isEmpty {
-            ContentUnavailableView("Nothing here yet", systemImage: "music.note")
+            ContentUnavailableView(section == .albums ? "No albums yet" : section == .artists ? "No artists yet"
+                                       : "Nothing here yet", systemImage: section == .albums ? "square.stack"
+                                       : section == .artists ? "music.microphone" : "music.note")
         }
     }
 

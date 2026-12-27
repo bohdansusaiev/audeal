@@ -25,7 +25,7 @@ struct PlayingSongButton: View {
             .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .accessibilityLabel(detail.isEmpty ? title : "\(title), \(detail)")
         .accessibilityHint("Opens Now Playing")

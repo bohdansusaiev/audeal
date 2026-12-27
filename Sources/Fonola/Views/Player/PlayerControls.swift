@@ -14,14 +14,23 @@ struct TransportButtons: View {
         let isMusic = !player.isOnEpisode
         if !compact, isMusic {
             Toggle("Shuffle", systemImage: "shuffle", isOn: $player.isShuffled).help("Shuffle")
+                .transition(.folds)
         }
         StepButton(step: player.stepBack)
         PlayPauseButton(size: playSize)
             .help(player.isPlaying ? "Pause (Space)" : "Play (Space)")
         StepButton(step: player.stepForward)
         if !compact, isMusic {
-            RepeatButton()
+            RepeatButton().transition(.folds)
         }
+    }
+}
+
+extension AnyTransition {
+    /// What a narrow player folds into its ⋯: gone before the others move into its place, back once they've made room.
+    static var folds: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.hover.delay(0.1)),
+                    removal: .opacity.animation(.easeOut(duration: 0.06)))
     }
 }
 

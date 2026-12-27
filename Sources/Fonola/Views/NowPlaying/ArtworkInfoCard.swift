@@ -7,14 +7,14 @@ enum ArtworkInfoTab: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: LocalizedStringKey {
         switch self {
-        case .track: "Track"
+        case .track: "Song"
         case .album: "Album"
         case .artist: "Artist"
         }
     }
 }
 
-/// Reusable Track / Album / Artist details card for both Now Playing's flipped artwork and the Mini Player.
+/// Reusable Song / Album / Artist details card for both Now Playing's flipped artwork and the Mini Player.
 struct ArtworkInfoSheet: View {
     let extras: SongExtras
     let systemColorScheme: ColorScheme
@@ -30,7 +30,7 @@ struct ArtworkInfoSheet: View {
     @State private var tab = ArtworkInfoTab.track
 
     var body: some View {
-        let closeSize: CGFloat = compact ? 24 : 32
+        let closeSize: CGFloat = compact ? GlyphSize.small : GlyphSize.medium
         let closePad: CGFloat = compact ? 8 : 10
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             HStack {
@@ -117,7 +117,7 @@ extension ArtworkInfoSheet {
             case nil where song != nil:
                 ProgressView().controlSize(.small).padding(.top, 8)
             default:
-                Text("No track credits or copyright available.")
+                Text("No song credits or copyright available.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -138,7 +138,7 @@ extension ArtworkInfoSheet {
                         .foregroundStyle(.secondary)
                 }
                 if let summary = page.summary, !summary.isEmpty {
-                    Text(summary.dotted)
+                    Text(summary.dotted.shortLengths)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -223,7 +223,7 @@ extension ArtworkInfoSheet {
                             VStack(alignment: .leading, spacing: 4) {
                                 ArtworkView(url: album.thumbnails.last?.url.artwork(size: 240))
                                     .frame(width: thumbSize, height: thumbSize)
-                                    .clipShape(.rect(cornerRadius: 8))
+                                    .clipShape(.rect(cornerRadius: Corner.card))
                                 Text(album.title)
                                     .font(.caption.weight(.medium))
                                     .lineLimit(1)
@@ -237,7 +237,7 @@ extension ArtworkInfoSheet {
                             .frame(width: thumbSize, alignment: .leading)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.fading)
                         .pointingHand()
                         .help("Play \(album.title)")
                         .contextMenu { LibraryMenu(item: .album(album)) }
@@ -291,11 +291,11 @@ extension ArtworkInfoSheet {
                                 Text(track.title)
                                     .font(.callout)
                                     .fontWeight(isTop || isCurrent ? .semibold : .regular)
-                                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                                    .playingName(isCurrent)
                                     .lineLimit(1)
                                 if isTop {
                                     Image(systemName: "star.fill")
-                                        .font(.system(size: 9))
+                                        .font(.system(size: 11))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -315,9 +315,9 @@ extension ArtworkInfoSheet {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .contentShape(.rect)
-                    .modifier(RowHighlight(isPlaying: isCurrent, cornerRadius: 7))
+                    .modifier(RowHighlight(isPlaying: isCurrent))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .contextMenu { SongMenu(track: track) }
             }

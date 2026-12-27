@@ -31,9 +31,9 @@ struct DiagnosticReportSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
             }
-            .background(.quinary, in: .rect(cornerRadius: 8))
+            .background(.quinary, in: .rect(cornerRadius: Corner.card))
             HStack {
-                Button("Save…", action: saveReport)
+                Button("Save…", action: saveReport).tint(.primary)
                 if let lines {
                     Text("Save… keeps all \(lines.formatted()) lines, to attach to an issue.")
                         .font(.callout)
@@ -42,6 +42,7 @@ struct DiagnosticReportSheet: View {
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .tint(.primary)
                 Button(action: copy) {
                     if copied { Label("Copied", systemImage: "checkmark") } else { Text("Copy") }
                 }

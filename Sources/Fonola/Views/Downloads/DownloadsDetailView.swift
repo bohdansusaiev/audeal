@@ -78,9 +78,8 @@ struct DownloadsDetailView: View {
                     } label: {
                         TrackRow(track: track)
                     }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(start: track))
-                    Divider()
+                    .buttonStyle(.fading)
+                    .modifier(TrackActions(start: track, isRow: true))
                 }
             }
         }
@@ -137,9 +136,9 @@ struct DownloadsArtistRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 12) {
+            HStack(spacing: RowSize.spacing) {
                 ArtworkView(url: artist.artworkURL)
-                    .frame(width: 38, height: 38)
+                    .frame(width: RowSize.cover, height: RowSize.cover)
                     .clipShape(.circle)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(artist.name).fontWeight(.medium)
@@ -150,25 +149,23 @@ struct DownloadsArtistRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                if artist.totalSize > 0 {
-                    Text(artist.totalSize, format: .byteCount(style: .file))
-                        .font(.callout)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                RowEnd {
+                    HStack(spacing: 8) {
+                        if artist.totalSize > 0 { Text(artist.totalSize, format: .byteCount(style: .file)) }
+                        RowChevron()
+                    }
+                    .font(.callout)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 6)
-            .frame(height: 50)
-            .contentShape(.rect)
-            .modifier(RowHighlight(cornerRadius: 7))
+            .rowLook()
         }
-        .buttonStyle(.plain)
-        .contextMenu {
-            LibraryMenu(item: .artist(ArtistCard(browseID: artist.id, name: artist.name, subtitle: "", thumbnails: [])))
-        }
+        .buttonStyle(.fading)
+        .contextMenu { menu }
+        .modifier(RowMore { menu })
+    }
+
+    private var menu: some View {
+        LibraryMenu(item: .artist(ArtistCard(browseID: artist.id, name: artist.name, subtitle: "", thumbnails: [])))
     }
 }
 
@@ -179,10 +176,10 @@ struct DownloadsAlbumRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 12) {
+            HStack(spacing: RowSize.spacing) {
                 ArtworkView(url: album.artworkURL)
-                    .frame(width: 38, height: 38)
-                    .clipShape(.rect(cornerRadius: 5))
+                    .frame(width: RowSize.cover, height: RowSize.cover)
+                    .clipShape(.rect(cornerRadius: Corner.small))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(album.title).fontWeight(.medium)
                     let count = album.videoIDs.count
@@ -193,27 +190,25 @@ struct DownloadsAlbumRow: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                if album.totalSize > 0 {
-                    Text(album.totalSize, format: .byteCount(style: .file))
-                        .font(.callout)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                RowEnd {
+                    HStack(spacing: 8) {
+                        if album.totalSize > 0 { Text(album.totalSize, format: .byteCount(style: .file)) }
+                        RowChevron()
+                    }
+                    .font(.callout)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 6)
-            .frame(height: 50)
-            .contentShape(.rect)
-            .modifier(RowHighlight(cornerRadius: 7))
+            .rowLook()
         }
-        .buttonStyle(.plain)
-        .contextMenu {
-            LibraryMenu(item: .downloadedAlbum(album.id, album.title, album.subtitle, album.artworkURL))
-            if let explicit = album.explicitItem {
-                Button("Remove Download", systemImage: "trash") { downloads.remove(explicit) }
-            }
+        .buttonStyle(.fading)
+        .contextMenu { menu }
+        .modifier(RowMore { menu })
+    }
+
+    @ViewBuilder private var menu: some View {
+        LibraryMenu(item: .downloadedAlbum(album.id, album.title, album.subtitle, album.artworkURL))
+        if let explicit = album.explicitItem {
+            Button("Remove Download", systemImage: "trash") { downloads.remove(explicit) }
         }
     }
 }

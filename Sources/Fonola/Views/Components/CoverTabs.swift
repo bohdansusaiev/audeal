@@ -25,7 +25,7 @@ struct CoverTabs<Tab: Hashable & Identifiable>: View {
                         .background(selected ? .white.opacity(0.22) : .clear, in: .capsule)
                         .contentShape(.capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }

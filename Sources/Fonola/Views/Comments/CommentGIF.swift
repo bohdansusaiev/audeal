@@ -35,7 +35,7 @@ struct CommentGIF: View {
             // Its own shape, at most 240 pt (or its own width) and never wider than the panel lets it be.
             .aspectRatio(hasSize ? CGFloat(gif.width) / CGFloat(gif.height) : 1.5, contentMode: .fit)
             .frame(maxWidth: hasSize ? min(240, CGFloat(gif.width)) : 240, alignment: .leading)
-            .clipShape(.rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: Corner.large))
             .padding(.top, 4)
             .accessibilityElement()
             .accessibilityLabel("GIF")

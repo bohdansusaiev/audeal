@@ -16,7 +16,7 @@ struct UpNextMenu: View {
         .labelStyle(.iconOnly)
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(GlyphButtonStyle(size: 28))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
         .help("Up Next Options")
     }
 

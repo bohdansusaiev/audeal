@@ -1,7 +1,7 @@
 StaticText = Album · 2018
 Heading "Bohemian Rhapsody (The Original Soundtrack)"
 Button "Queen"
-StaticText = 22 songs · 1 hour, 20 minutes
+StaticText = 22 songs · 1 hr, 20 min
 Button "Play"
 Button "Shuffle"
 MenuButton

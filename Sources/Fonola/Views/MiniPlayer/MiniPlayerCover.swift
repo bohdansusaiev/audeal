@@ -104,8 +104,8 @@ struct MiniPlayerCover: View {
             }
             .coordinateSpace(name: coverSpace)
             .onHover { hovering = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsControls)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsInfo)
+            .animation(reduceMotion ? nil : .hover, value: showsControls)
+            .animation(reduceMotion ? nil : .click, value: showsInfo)
             .onChange(of: pendingCover?.id) { _, id in
                 if id == nil { committed = nil }
             }
@@ -199,8 +199,8 @@ struct MiniPlayerCover: View {
                     Button("Close Mini Player", systemImage: "xmark") { dismissWindow(id: MiniPlayer.id) }
                     Spacer()
                     if player.current != nil {
-                        Button("Track Info", systemImage: "info") { showsInfo = true }
-                            .help("Show track, album, and artist details")
+                        Button("Song Info", systemImage: "info") { showsInfo = true }
+                            .help("Show song, album and artist details")
                     }
                     Button("Open Fonola", systemImage: "arrow.up.left.and.arrow.down.right") {
                         MainWindow.show(openWindow)
@@ -208,7 +208,7 @@ struct MiniPlayerCover: View {
                     MiniPlayerOptionsButton()
                 }
                 .font(.subheadline.weight(.semibold))
-                .buttonStyle(GlyphButtonStyle(size: 24, onGlass: true))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.small, onGlass: true))
                 Spacer(minLength: 0)
                     .frame(maxWidth: .infinity)
                     .overlay {
@@ -262,10 +262,10 @@ struct MiniPlayerCover: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 SaveToPlaylistButton(song: player.current, arrowEdge: .top, isOpen: $saving)
                     .font(.system(size: 15))
-                    .buttonStyle(GlyphButtonStyle(size: 28))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
                 LikeButton(videoID: player.current?.videoID)
                     .font(.system(size: 15))
-                    .buttonStyle(GlyphButtonStyle(size: 28))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
             }
             SeekBar(thickness: 3, height: 13, previewPosition: scrubPreview)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { scrubberFrame = $0 }

@@ -19,13 +19,13 @@ struct UpdateButton: View {
                     .foregroundStyle(.tint)
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                    .background(.tint.opacity(0.16), in: .rect(cornerRadius: 10))
+                    .background(.tint.opacity(0.16), in: .rect(cornerRadius: Corner.row))
                     .contentShape(.rect)
                 }
                 .buttonStyle(RowButtonStyle())
             } else {
                 Button("Update to \(release.version)", systemImage: "arrow.down.circle", action: show)
-                    .buttonStyle(GlyphButtonStyle(size: 36, onGlass: true))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.large, onGlass: true))
                     .foregroundStyle(.tint)
                     .help("Fonola \(release.version) is available")
             }

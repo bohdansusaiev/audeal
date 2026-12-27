@@ -10,7 +10,6 @@ struct PlayerMoreMenu: View {
     var answersShortcut = false
     @Environment(Player.self) private var player
     @Environment(Account.self) private var account
-    @Environment(SleepTimer.self) private var sleepTimer: SleepTimer?
     @State private var saving: QueueItem?
     @State private var airPlay = AirPlayFromMenu()
 
@@ -36,12 +35,13 @@ struct PlayerMoreMenu: View {
                 }
                 if let song = player.current {
                     Divider()
-                    SongPageItems(track: Track(song))
+                    // Save to Playlist… is above, with its shortcut.
+                    SongMenu(track: Track(song), showsPlayNext: false, showsAddToQueue: false,
+                             showsAddToPlaylist: saves == nil)
                     Divider()
                 }
                 MiniPlayerButton()
-                SpeedPicker(player: player)
-                if let sleepTimer { SleepTimerPicker(timer: sleepTimer).pickerStyle(.menu) }
+                PlayingOptions()
             }
             .labelStyle(.titleAndIcon)
             .toggleStyle(.automatic)
@@ -58,6 +58,17 @@ struct PlayerMoreMenu: View {
 
     private var summary: LocalizedStringKey {
         folded ? "Shuffle, Repeat, Lyrics and more" : "AirPlay, Save to Playlist, Mini Player and more"
+    }
+}
+
+/// What a player's ⋯ ends with, after the song's own menu: how it plays, whatever the song.
+struct PlayingOptions: View {
+    @Environment(Player.self) private var player
+    @Environment(SleepTimer.self) private var sleepTimer: SleepTimer?
+
+    var body: some View {
+        SpeedPicker(player: player)
+        if let sleepTimer { SleepTimerPicker(timer: sleepTimer).pickerStyle(.menu) }
     }
 }
 

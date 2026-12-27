@@ -95,7 +95,7 @@ extension WindowTests {
 
     private func expectOutline(_ name: String, _ element: Element, sourceLocation: SourceLocation = #_sourceLocation) {
         let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Outlines/\(name).txt")
-        let lines = element.outline().map { $0.replacing(/GOOD (MORNING|AFTERNOON|EVENING)/, with: "GOOD EVENING") }
+        let lines = element.outline().map { $0.replacing(/Good (morning|afternoon|evening)/, with: "Good evening") }
         if ProcessInfo.processInfo.environment["FONOLA_RECORD"] != nil {
             #expect(throws: Never.self, sourceLocation: sourceLocation) {
                 try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file)

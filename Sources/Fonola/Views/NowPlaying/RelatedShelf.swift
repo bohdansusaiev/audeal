@@ -17,7 +17,7 @@ struct RelatedShelf: View {
                     VStack {   // one view per item, whichever kind: keeps the lazy grid's fast path
                         if let track = item.track {
                             Button { play(track) } label: { CardView(item: item) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.fading)
                                 .pointingHand()
                                 .modifier(TrackActions(start: track))
                         } else {

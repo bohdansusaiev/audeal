@@ -1,8 +1,8 @@
 import SwiftUI
 import YTMKit
 
-/// A song that could go in the playlist, under Add songs: Preview plays it, + adds it, and once it's in, the ✓
-/// takes it out again.
+/// A song that could go in the playlist, under Add songs: a click or Preview plays it, + adds it, and once it's
+/// in, the ✓ takes it out again.
 struct PlaylistSuggestionRow: View {
     let track: Track
     let isAdded: Bool
@@ -10,12 +10,11 @@ struct PlaylistSuggestionRow: View {
     @Environment(Player.self) private var player
 
     var body: some View {
-        HStack(spacing: 12) {
-            ArtworkView(url: track.thumbnails.url(atLeast: 72), size: .row)
-                .frame(width: 36, height: 36)
-                .clipShape(.rect(cornerRadius: 5))
+        let isCurrent = player.current?.videoID == track.videoID
+        HStack(spacing: RowSize.spacing) {
+            RowCover(url: track.thumbnails.url(atLeast: 80), isCurrent: isCurrent)
             VStack(alignment: .leading, spacing: 1) {
-                Text(track.title).fontWeight(.medium)
+                Text(track.title).fontWeight(.medium).playingName(isCurrent)
                 Text(track.artists.map(\.name).formatted()).font(.callout).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,9 +25,7 @@ struct PlaylistSuggestionRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, alignment: .trailing)
-            Button("Preview \(track.title)", systemImage: "play.fill") {
-                TrackActions.play([track], from: track, on: player)
-            }
+            Button("Preview \(track.title)", systemImage: "play.fill", action: play)
             .help("Preview")
             Button(isAdded ? "Remove \(track.title)" : "Add \(track.title)",
                    systemImage: isAdded ? "checkmark" : "plus", action: toggle)
@@ -40,9 +37,11 @@ struct PlaylistSuggestionRow: View {
         .buttonStyle(.bordered)
         .pointingHand()
         .buttonBorderShape(.circle)
-        .padding(.horizontal, 10)
-        .frame(height: 50)
-        .contentShape(.rect)
+        .rowLook(isPlaying: isCurrent)
+        .onTapGesture(perform: play)
+        .contextMenu { SongMenu(track: track) }
         .songDrag { [track] }
     }
+
+    private func play() { TrackActions.play([track], from: track, on: player) }
 }

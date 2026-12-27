@@ -158,7 +158,7 @@ struct FonolaApp: App {
             MiniPlayerView()
                 .environment(player)
                 .environment(account)
-                .environment(downloads)   // SongMenu's, in its Up Next and Track Info
+                .environment(downloads)   // SongMenu's, in its Up Next and Song Info
                 .tint(accent.tint)
                 .onAppear(perform: wireUp)
                 .onChange(of: account.recentlyPlayedScope, initial: true, scopeRecentlyPlayed)

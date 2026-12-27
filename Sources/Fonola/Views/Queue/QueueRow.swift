@@ -12,9 +12,9 @@ struct QueueRow: View {
         HStack(spacing: 10) {
             ArtworkView(url: item.artworkURL, size: .row)
                 .frame(width: 34, height: 34)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.title).font(.body.weight(isCurrent ? .semibold : .medium))
+                Text(item.title).fontWeight(.medium).playingName(isCurrent)
                 Text(item.isAutoplay ? "\(item.artist) · Autoplay" : item.artist)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -34,6 +34,6 @@ struct QueueRow: View {
         .opacity(item.isAutoplay && !isCurrent ? 0.6 : 1)   // Autoplay's picks, softer than the listener's
         .frame(height: UpcomingList.rowHeight)
         .contentShape(.rect)
-        .modifier(RowHighlight(isPlaying: isCurrent, cornerRadius: 14))
+        .modifier(RowHighlight(isPlaying: isCurrent))
     }
 }

@@ -42,7 +42,7 @@ struct CommentButtons: View {
                     .clipShape(.circle)
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 9))
+                            .font(.system(size: 11))
                             .foregroundStyle(.red)
                             .offset(x: 3, y: 3)
                     }
@@ -53,7 +53,7 @@ struct CommentButtons: View {
             }
         }
         .font(.callout)
-        .buttonStyle(GlyphButtonStyle(size: 26))
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
         .padding(.leading, -8)
         .padding(.top, 2)
     }

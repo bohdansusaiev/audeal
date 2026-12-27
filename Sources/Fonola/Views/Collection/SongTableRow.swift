@@ -30,10 +30,8 @@ struct SongTableRow: View {
     @Environment(Player.self) private var player
     @Environment(\.playOrigin) private var origin
     @Environment(\.page) private var page
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
-    @AppStorage("accent") private var accent = AccentChoice.standard
     @State private var hovering = false
     /// Its "…" stays once shown: its menu can be open with the pointer gone from the row. So do its links.
     @State private var wasHovered = false
@@ -60,11 +58,8 @@ struct SongTableRow: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     titleCell(title(isCurrent))
                 } else {
-                    titleCell(HStack(spacing: 10) {
-                        ArtworkView(url: track.thumbnails.url(atLeast: 80), size: .row)
-                            .frame(width: SongTable.coverSize, height: SongTable.coverSize)
-                            .playingBars(isCurrent, isPlaying: player.isPlaying)
-                            .clipShape(.rect(cornerRadius: 5))
+                    titleCell(HStack(spacing: RowSize.spacing) {
+                        RowCover(url: track.thumbnails.url(atLeast: 80), isCurrent: isCurrent)
                         title(isCurrent)
                     })
                     artistLinks.foregroundStyle(.secondary)
@@ -72,6 +67,7 @@ struct SongTableRow: View {
                 }
                 if likes, let shaping { SongLikes(songs: shaping.songs, videoID: track.videoID) }
                 HStack(spacing: 6) {
+                    if track.isExplicit { ExplicitMark() }
                     DownloadedBadge(videoID: track.videoID)
                     Text(track.duration.map(timeText) ?? "")
                         .monospacedDigit()
@@ -82,27 +78,15 @@ struct SongTableRow: View {
             .lineLimit(1)
             // An AppKit button, a good part of what a row costs to build: only once the row needs it.
             if wasHovered || isCurrent || voiceOver {
-                Menu {
-                    menu.environment(\.playlistRowShaping, shaping)
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .labelStyle(.iconOnly)
-                .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .pointingHand()
-                .menuIndicator(.hidden)
-                .foregroundStyle(.secondary)
-                .frame(width: 24)
-                .opacity(hovering || isCurrent ? 1 : 0)
+                MoreMenu { menu.environment(\.playlistRowShaping, shaping) }
+                    .opacity(hovering || isCurrent ? 1 : 0)
             } else {
                 Color.clear.frame(width: 24)
             }
         }
-        .font(.system(size: SongTable.textSize))
-        .padding(.horizontal, 10)
+        .padding(.horizontal, RowSize.inset)
         .frame(height: SongTable.rowHeight(numbered: number != nil))
-        .background(background(isCurrent), in: .rect(cornerRadius: 7))
+        .background(background(isCurrent), in: .rect(cornerRadius: Corner.row))
         .contentShape(.rect)
         .onTapGesture(perform: click)
         .onRestingHover {
@@ -197,7 +181,6 @@ struct SongTableRow: View {
     private func title(_ isCurrent: Bool) -> some View {
         Text(track.title)
             .fontWeight(.medium)
-            .foregroundStyle(isCurrent
-                ? AnyShapeStyle(accent.accessibleText(for: colorScheme)) : AnyShapeStyle(.primary))
+            .playingName(isCurrent)
     }
 }

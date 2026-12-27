@@ -36,10 +36,11 @@ struct NewPlaylistSheet: View {
         .frame(width: 420)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", role: .cancel, action: cancel)
+                Button("Cancel", role: .cancel, action: cancel).tint(.primary)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create", action: create)
+                    .buttonStyle(.prominent)
                     .disabled(trimmedTitle.isEmpty)
             }
         }

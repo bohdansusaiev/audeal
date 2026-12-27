@@ -9,7 +9,7 @@ struct UpdateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let release = updates.available, let current = updates.currentVersion {
-                UpdateHeader(title: "Fonola v\(release.version) is available", detail: "You have v\(current).")
+                UpdateHeader(title: "Fonola \(release.version) is available", detail: "You have \(current).")
                 ReleaseNotesList(notes: release.notes(since: current))
                 UpdateFooter(release: release)
             } else {

@@ -45,7 +45,7 @@ struct ArtistTopSongs: View {
     private var snapshotProgress: Double? { snapshotItem.flatMap { downloads.progress(of: $0) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text("Top songs").font(.title.bold()).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -56,13 +56,15 @@ struct ArtistTopSongs: View {
                     Button(action: seeAll) {
                         Text("See all").font(.callout.weight(.semibold)).padding(.horizontal, 12)
                     }
-                    .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                 }
             }
-            ForEach(tracks) { track in
-                Button { play(track) } label: { ArtistSongRow(track: track) }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(start: track))
+            VStack(spacing: 0) {
+                ForEach(tracks) { track in
+                    Button { play(track) } label: { ArtistSongRow(track: track) }
+                        .buttonStyle(.fading)
+                        .modifier(TrackActions(start: track, isRow: true))
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -103,7 +105,7 @@ struct ArtistTopSongs: View {
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+            .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
             .help(snapshotProgress == nil ? "Top 10 downloaded" : "Downloading Top 10")
         } else {
             Button(action: startTop10Download) {
@@ -111,7 +113,7 @@ struct ArtistTopSongs: View {
                     .font(.callout.weight(.semibold))
                     .padding(.horizontal, 12)
             }
-            .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+            .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
         }
     }
 

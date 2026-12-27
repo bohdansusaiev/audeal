@@ -20,7 +20,7 @@ struct MenuRowStyle: ButtonStyle {
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
                 .background(hovering && isEnabled || configuration.isPressed ? AnyShapeStyle(.fill.tertiary)
-                                : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
+                                : AnyShapeStyle(.clear), in: .rect(cornerRadius: Corner.card))
                 .opacity(isEnabled ? 1 : 0.4)
                 .contentShape(.rect)
                 .onHover { hovering = $0 }

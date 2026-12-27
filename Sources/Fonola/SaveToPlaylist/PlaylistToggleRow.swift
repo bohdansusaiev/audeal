@@ -16,7 +16,7 @@ struct PlaylistToggleRow: View {
             HStack(spacing: 9) {
                 ArtworkView(url: playlist.thumbnails.url(atLeast: 56))
                     .frame(width: 28, height: 28)
-                    .clipShape(.rect(cornerRadius: 5))
+                    .clipShape(.rect(cornerRadius: Corner.small))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: playlist.title)
                     if let count = saver.songCount(of: playlist) {

@@ -1,6 +1,6 @@
 StaticText = Playlist · 2026
 Heading "The Hits: '70s"
-StaticText = 143 songs · 7+ hours
+StaticText = 143 songs · 7+ hr
 Button "Play"
 Button "Shuffle"
 MenuButton

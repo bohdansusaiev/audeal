@@ -13,39 +13,32 @@ struct EpisodeRow: View {
     @Environment(Player.self) private var player
     @Environment(\.playOrigin) private var origin
 
-    static let height: CGFloat = 62
-
     var body: some View {
         let isCurrent = player.current?.videoID == episode.videoID
         let state = player.episodes.state(of: episode)
         Button(action: play) {
-            HStack(spacing: 12) {
-                ArtworkView(url: episode.thumbnails.url(atLeast: 88), size: .row)
-                    .frame(width: 44, height: 44)
-                    .playingBars(isCurrent, isPlaying: player.isPlaying)
-                    .clipShape(.rect(cornerRadius: 5))
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: RowSize.spacing) {
+                RowCover(url: episode.thumbnails.url(atLeast: 80), isCurrent: isCurrent)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(episode.title)
                         .fontWeight(.medium)
-                        .foregroundStyle(isCurrent ? AnyShapeStyle(.tint)
-                                         : state == .played ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                        .playingName(isCurrent, else: state == .played ? AnyShapeStyle(.secondary)
+                                         : AnyShapeStyle(.primary))
                     if !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(.secondary) }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 12)
                 DownloadedBadge(videoID: episode.videoID)
-                EpisodeState(state: state, duration: episode.duration)
+                RowEnd { EpisodeState(state: state, duration: episode.duration) }
             }
-            .padding(.horizontal, 8)
-            .frame(height: Self.height)
-            .contentShape(.rect)
-            .modifier(RowHighlight(isPlaying: isCurrent))
+            .rowLook(isPlaying: isCurrent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .songDrag { [episode] }
         .contextMenu { SongMenu(track: episode) }
+        .modifier(RowMore { SongMenu(track: episode) })
         .geometryGroup()   // as SongTableRow: a list in the page's own lazy stack
     }
 

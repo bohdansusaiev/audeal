@@ -14,7 +14,7 @@ struct RowHighlight: ViewModifier {
     /// The page the sidebar is on: grey, as the system's.
     var isCurrent = false
     var isPlaying = false
-    var cornerRadius: CGFloat = 8
+    var cornerRadius = Corner.row
     @State private var hovering = false
 
     func body(content: Content) -> some View {

@@ -30,8 +30,8 @@ struct MenuBarPlayer: View {
                 if let release = updates.available {
                     let installing = updates.installState == .installing
                     Button(action: openUpdate) {
-                        MenuRowLabel(title: installing ? "Installing v\(release.version)…"
-                                                       : "Update to v\(release.version)…") {}
+                        MenuRowLabel(title: installing ? "Installing \(release.version)…"
+                                                       : "Update to \(release.version)…") {}
                     }
                     .disabled(installing)
                 }

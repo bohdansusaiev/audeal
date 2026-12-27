@@ -7,7 +7,7 @@ struct NewPlaylistCard: View {
     var body: some View {
         Button(action: make) {
             VStack(alignment: .leading, spacing: 5) {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: Corner.card)
                     .fill(.tint.opacity(0.16))
                     .aspectRatio(1, contentMode: .fit)
                     .overlay { Image(systemName: "plus").font(.system(size: 32)).foregroundStyle(.tint) }
@@ -15,7 +15,7 @@ struct NewPlaylistCard: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
         .modifier(CardHover())
     }

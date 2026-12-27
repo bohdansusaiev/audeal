@@ -8,7 +8,7 @@ struct SearchPanel: View {
     /// From the panel's side to a row's cover or symbol, which take `picture`, and from there to its name. The field's
     /// magnifier, text and × stand on the same lines.
     static let inset: CGFloat = 18, picture: CGFloat = 34, gap: CGFloat = 11
-    static let removeSize: CGFloat = 26, removeInset: CGFloat = 14
+    static let removeSize = GlyphSize.small, removeInset: CGFloat = 15
     /// What goes is gone before what comes is there: two names never show through each other.
     private static let change = AnyTransition.asymmetric(insertion: .opacity,
                                                          removal: .opacity.animation(.easeOut(duration: 0.07)))
@@ -127,7 +127,7 @@ struct SearchPanel: View {
                 Spacer()
                 if clears {
                     Button("Clear") { removeAll() }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.fading)
                         .pointingHand()
                         .accessibilityLabel("Clear Recent Searches")
                 }

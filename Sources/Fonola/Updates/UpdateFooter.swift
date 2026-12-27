@@ -14,16 +14,16 @@ struct UpdateFooter: View {
                 Text("Fonola restarts to finish, so the music stops for a moment.")
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Button("Update Later", action: close).keyboardShortcut(.cancelAction)
+                Button("Update Later", action: close).keyboardShortcut(.cancelAction).tint(.primary)
                 Button("Update Now", action: updates.install).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
             case .installing:
                 ProgressView().controlSize(.small)
-                Text("Installing v\(release.version)…").font(.callout).foregroundStyle(.secondary)
+                Text("Installing \(release.version)…").font(.callout).foregroundStyle(.secondary)
                 Spacer()
             case .failed(let reason):
                 Text("Couldn’t update. \(reason)").font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
-                Button("Open Release Page", action: updates.openReleasePage)
+                Button("Open Release Page", action: updates.openReleasePage).tint(.primary)
                 Button("Close", action: close).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
             }
         }

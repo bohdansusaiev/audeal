@@ -70,7 +70,7 @@ struct NowPlayingView: View {
     /// whose ring then showed through Now Playing.
     @FocusState private var hasFocus: Bool
     /// The panel coming and going, the song moving over for it: one motion, without a bounce.
-    static let panelMotion = Animation.smooth(duration: 0.42)
+    static let panelMotion = Animation.opening
 
     var body: some View {
         let isVideo = player.current?.isVideo ?? false
@@ -94,7 +94,7 @@ struct NowPlayingView: View {
                 .zIndex(1)   // the cover flies over the panel
                 if showsPanel { sidePanel(layout) }
             }
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : Self.panelMotion, value: showsPanel)
+            .animation(reduceMotion ? .hover : Self.panelMotion, value: showsPanel)
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .foregroundStyle(.white)
@@ -157,7 +157,7 @@ struct NowPlayingView: View {
                         .opacity(reveal?.isShown == true ? 0 : 1)
                         .allowsHitTesting(reveal?.isShown != true)
                         .accessibilityHidden(reveal?.isShown == true)
-                        .animation(.easeOut(duration: 0.12), value: reveal?.isShown)
+                        .animation(.hover, value: reveal?.isShown)
                 }
                 Spacer(minLength: 0)
             }
@@ -172,7 +172,7 @@ struct NowPlayingView: View {
             .frame(minWidth: 78, maxWidth: .infinity)
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(GlyphButtonStyle(size: 36, onGlass: true))   // plain glass: .glass takes the accent
+        .buttonStyle(GlyphButtonStyle(size: GlyphSize.large, onGlass: true))   // plain glass: .glass takes the accent
         .padding(.horizontal, WindowChrome.sideInset)
         .frame(height: WindowChrome.toolbarHeight)
         .background { Color.clear.titleBarArea() }   // the window moves only by our drag (TitleBarArea)

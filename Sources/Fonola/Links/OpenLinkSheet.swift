@@ -29,16 +29,17 @@ struct OpenLinkSheet: View {
             LinkPreview(text: text, found: found, startsWhereLinkSays: $startsWhereLinkSays)
                 .frame(minHeight: 54)
             HStack {
+                Spacer()
                 Button("Cancel", role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
-                Spacer()
+                    .tint(.primary)
                 ForEach(buttons.reversed(), id: \.self) { action in
                     if action == buttons.first {
                         Button(action.title) { perform(action) }
                             .keyboardShortcut(.defaultAction)
                             .buttonStyle(.prominent)
                     } else {
-                        Button(action.title) { perform(action) }
+                        Button(action.title) { perform(action) }.tint(.primary)
                     }
                 }
                 .disabled(target == nil)

@@ -8,7 +8,7 @@ CheckBox "Romance" = 0
 CheckBox "Sad" = 0
 CheckBox "Focus" = 0
 CheckBox "Sleep" = 0
-StaticText = GOOD EVENING
+StaticText = Good evening
 Heading "Song mixes"
 Button "Play All"
 Button "All I Want for Christmas Is You, Mariah Carey · Merry Christmas"

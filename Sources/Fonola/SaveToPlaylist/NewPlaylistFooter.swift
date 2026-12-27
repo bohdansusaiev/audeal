@@ -72,7 +72,7 @@ struct NewPlaylistFooter: View {
         Image(systemName: "plus")
             .font(.system(size: 13, weight: .semibold))
             .frame(width: 28, height: 28)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 5))
+            .background(.fill.tertiary, in: .rect(cornerRadius: Corner.small))
             .accessibilityHidden(true)
     }
 

@@ -20,7 +20,7 @@ struct TourLibrary: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
-                Text("Made for you").font(.system(size: 17, weight: .bold)).offset(x: Self.covers.x, y: 15)
+                Text("Made for you").font(.system(size: 16, weight: .bold)).offset(x: Self.covers.x, y: 15)
                 places
                 side
                 flying
@@ -68,7 +68,7 @@ struct TourLibrary: View {
     /// Before anything's in them.
     private var places: some View {
         ForEach(TourCover.allCases.indices, id: \.self) { index in
-            RoundedRectangle(cornerRadius: 9).fill(.fill.tertiary)
+            RoundedRectangle(cornerRadius: Corner.card).fill(.fill.tertiary)
                 .frame(width: Self.cover, height: Self.cover)
                 .offset(x: place(index).x, y: place(index).y)
         }
@@ -126,13 +126,13 @@ struct TourLibrary: View {
             .frame(width: 14)
             Text(title)
         }
-        .font(.system(size: 11.5))
+        .font(.system(size: 11))
         .padding(.horizontal, 8)
         .frame(height: 24)
     }
 
     private func heading(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
             .padding(.leading, 8)
             .frame(height: 23, alignment: .bottom)
             .padding(.bottom, 2)
@@ -159,7 +159,7 @@ struct TourLibrary: View {
                 Text("You").opacity(isSignedIn ? 1 : 0)
                     .animation(.easeOut(duration: 0.12).delay(isSignedIn ? 0.12 : 0), value: isSignedIn)
             }
-            .font(.system(size: 11.5, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
         }
         .padding(.horizontal, 6)
         .frame(height: 36)

@@ -11,8 +11,8 @@ struct ChipButtonStyle: ButtonStyle {
                         in: .rect(cornerRadius: cornerRadius))
             .contentShape(.rect(cornerRadius: cornerRadius))
             .pointingHand()
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(duration: 0.2), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? Press.shrink : 1)
+            .animation(.click, value: configuration.isPressed)
             .onHover { hovering = $0 }
     }
 }

@@ -103,7 +103,7 @@ struct CollectionView: View {
                 """)
         }
         .padding(.vertical, -12)
-        .background(.tint.opacity(dropTarget == nil ? 0 : 0.12), in: .rect(cornerRadius: 12))
+        .background(.tint.opacity(dropTarget == nil ? 0 : 0.12), in: .rect(cornerRadius: Corner.large))
         .onDrop(of: [SongDrag.type], delegate: PlaylistSongDrop(playlist: songs.card, target: $dropTarget) {
             songs.add($0, before: nil)
         })
@@ -194,7 +194,7 @@ struct CollectionView: View {
     /// The account's own says how long it is, once every song is here (or was, last time).
     private func summary(_ page: CollectionPage) -> String {
         songs.canShape || songs.card != nil && shown?.page.isWhole == true ? songs.tracks.summary
-            : (page.summary ?? "").dotted
+            : (page.summary ?? "").dotted.shortLengths
     }
 
     /// Its row in Downloads; the songs are filled in as it downloads.

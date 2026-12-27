@@ -109,7 +109,7 @@ struct PageLink<Label: View>: View {
 
     var body: some View {
         Button(action: open) { label }
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .pointingHand()
             .contextMenu { LibraryMenu(item: item) }
     }
@@ -125,8 +125,14 @@ struct PageLink<Label: View>: View {
 /// Puts the song menu on right-click; `start` drags, onto a playlist. Its functions play songs from a click.
 struct TrackActions: ViewModifier {
     let start: Track
+    /// On a list's row: the menu is behind a "…" too.
+    var isRow = false
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if isRow { actions(content).modifier(RowMore { SongMenu(track: start) }) } else { actions(content) }
+    }
+
+    private func actions(_ content: some View) -> some View {
         content
             .contextMenu { SongMenu(track: start) }
             .songDrag { [start] }
@@ -159,19 +165,18 @@ struct CardView: View {
     var size: CGFloat?
     /// Width over height of the picture: square, or 16:9 for a video shown big.
     var aspectRatio: CGFloat = 1
-    /// The title and subtitle's: centred under the Library's round artists.
-    var alignment: HorizontalAlignment = .leading
     /// Hides the subtitle line (used for Library Artists when not sorted by Most songs).
     var hidesSubtitle = false
     /// Off where something over the card lifts with it: then the two go in one `CardHover`.
     var lifts = true
 
     var body: some View {
+        let alignment: HorizontalAlignment = item.isArtist ? .center : .leading   // under a round picture
         VStack(alignment: alignment, spacing: 5) {
             Color.clear
                 .aspectRatio(aspectRatio, contentMode: .fit)
                 .overlay { art }
-                .clipShape(item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 8)))
+                .clipShape(item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: Corner.card)))
             VStack(alignment: alignment, spacing: 5) {
                 // A wide card's title has two lines: episodes differ only at its end ("… 621 with Anyasa").
                 Text(item.title).fontWeight(.semibold).lineLimit(aspectRatio > 1 ? 2 : 1)
@@ -215,7 +220,7 @@ struct CardView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(.black.opacity(0.65), in: .rect(cornerRadius: 5))
+                        .background(.black.opacity(0.65), in: .rect(cornerRadius: Corner.small))
                         .padding(6)
                 }
             }
@@ -242,49 +247,8 @@ struct CardHover: ViewModifier {
             .contentShape(.rect)
             .scaleEffect(lifted ? 1.025 : 1)
             .offset(y: lifted ? -3 : 0)
-            .animation(.snappy(duration: 0.35), value: hovering)
+            .animation(.hover, value: hovering)
             .onRestingHover { hovering = $0 }
-    }
-}
-
-/// One song as a row: cover (with bars while it plays), title, artist and album, length.
-struct TrackRow: View {
-    let track: Track
-    @Environment(Player.self) private var player
-    @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("accent") private var accent = AccentChoice.standard
-
-    var body: some View {
-        let isCurrent = player.current?.videoID == track.videoID
-        HStack(spacing: 11) {
-            ArtworkView(url: track.thumbnails.url(atLeast: 80), size: .row)
-                .frame(width: 40, height: 40)
-                .playingBars(isCurrent, isPlaying: player.isPlaying)
-                .clipShape(.rect(cornerRadius: 5))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(track.title)
-                    .fontWeight(.medium)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(accent.accessibleText(for: colorScheme))
-                                               : AnyShapeStyle(.primary))
-                Text(([track.artists.map(\.name).joined(separator: ", ")] + [track.album?.name].compactMap { $0 })
-                        .joined(separator: " · "))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            if track.isExplicit {
-                Image(systemName: "e.square.fill").foregroundStyle(.secondary).accessibilityLabel("Explicit")
-            }
-            DownloadedBadge(videoID: track.videoID)
-            if let duration = track.duration {
-                Text(timeText(duration)).monospacedDigit().foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 6)
-        .frame(height: 52)
-        .contentShape(.rect)
-        .modifier(RowHighlight(isPlaying: isCurrent))
     }
 }
 
@@ -378,7 +342,7 @@ struct ShelfView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     if let eyebrow {
-                        Text(eyebrow).font(.callout).textCase(.uppercase).kerning(0.7).foregroundStyle(.secondary)
+                        Text(eyebrow).font(.callout).foregroundStyle(.secondary)
                     }
                     if let title = shelf.title {
                         Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
@@ -398,7 +362,7 @@ struct ShelfView: View {
                             .font(.callout.weight(.semibold))
                             .padding(.horizontal, 12)
                     }
-                    .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))   // plain glass: not the accent
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))   // not in the accent
                 }
             }
             .controlSize(.small)
@@ -453,7 +417,7 @@ struct ShelfView: View {
 
     private func songRows(_ tracks: [Track]) -> some View {
         ScrollView(.horizontal) {
-            LazyHGrid(rows: Array(repeating: GridItem(.fixed(52), spacing: 0), count: min(3, tracks.count)),
+            LazyHGrid(rows: Array(repeating: GridItem(.fixed(RowSize.height), spacing: 0), count: min(3, tracks.count)),
                       spacing: 16) {
                 ForEach(tracks) { track in
                     Button {
@@ -461,8 +425,8 @@ struct ShelfView: View {
                     } label: {
                         TrackRow(track: track)
                     }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(start: track))
+                    .buttonStyle(.fading)
+                    .modifier(TrackActions(start: track, isRow: true))
                     .containerRelativeFrame(.horizontal, count: 3, spacing: 16)
                 }
             }
@@ -474,30 +438,28 @@ struct ShelfView: View {
 
     private var mixes: some View {
         let count = max(2, columns - 1)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: count), spacing: 16) {
-            ForEach(shelf.items.prefix(count)) { item in
-                PageLink(item: item) { MixCard(item: item) }
-            }
+        return CardGrid(items: shelf.items, columns: count, across: { max(2, Self.columns(across: $0) - 1) },
+                        isOneRow: true, spacing: 16) { item in
+            PageLink(item: item) { MixCard(item: item) }
         }
     }
 
     private func cards(_ tracks: [Track]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: perRow),
-                  alignment: .leading, spacing: 18) {
-            ForEach(unfolding == .closed ? Array(items.prefix(perRow)) : items) { item in
-                VStack {   // one view per item, whichever kind: keeps the lazy grid's fast path
-                    if let track = item.track {
-                        Button {
-                            play(track, in: tracks)
-                        } label: {
-                            CardView(item: item, aspectRatio: wide ? 16 / 9 : 1)
-                        }
-                        .buttonStyle(.plain)
-                        .pointingHand()
-                        .modifier(TrackActions(start: track))
-                    } else {
-                        PageLink(item: item) { CardView(item: item) }
+        CardGrid(items: items, columns: perRow,
+                 across: { wide ? Self.wideColumns(of: Self.columns(across: $0)) : Self.columns(across: $0) },
+                 isOneRow: unfolding == .closed) { item in
+            VStack {   // one view per item, whichever kind: keeps the lazy grid's fast path
+                if let track = item.track {
+                    Button {
+                        play(track, in: tracks)
+                    } label: {
+                        CardView(item: item, aspectRatio: wide ? 16 / 9 : 1)
                     }
+                    .buttonStyle(.fading)
+                    .pointingHand()
+                    .modifier(TrackActions(start: track))
+                } else {
+                    PageLink(item: item) { CardView(item: item) }
                 }
             }
         }

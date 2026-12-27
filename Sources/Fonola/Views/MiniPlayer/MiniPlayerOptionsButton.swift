@@ -2,7 +2,7 @@ import SwiftUI
 
 /// ⋯: the mini player's menu, from a small round button.
 struct MiniPlayerOptionsButton: View {
-    var size: CGFloat = 24
+    var size = GlyphSize.small
     var onGlass = true
 
     var body: some View {

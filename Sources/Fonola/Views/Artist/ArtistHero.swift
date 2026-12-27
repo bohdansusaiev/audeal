@@ -18,7 +18,7 @@ struct ArtistHero: View {
             ArtworkView(url: artist.portrait.url(atLeast: 300) ?? artist.banner.url(atLeast: 300))
                 .frame(width: 150, height: 150)
                 .clipShape(.circle)
-                .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
+                .coverShadow()
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Artist").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
@@ -31,7 +31,7 @@ struct ArtistHero: View {
                 if let bio = artist.bio {
                     Text(bio).foregroundStyle(.secondary).lineLimit(2).frame(maxWidth: 480, alignment: .leading)
                     Button("More about \(artist.name)", action: showAbout)
-                        .buttonStyle(.plain)
+                        .buttonStyle(.fading)
                         .pointingHand()
                         .fontWeight(.semibold)
                         .popover(isPresented: $showsAbout) { ArtistAbout(artist: artist, bio: bio) }

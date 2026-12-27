@@ -1,5 +1,4 @@
 Heading "Playlists"
-StaticText = 6 playlists
 PopUpButton "Sort by" = Recently saved
 Button "Liked Songs, 7 songs"
 Button "Playlist 1, Owner · 2 songs"

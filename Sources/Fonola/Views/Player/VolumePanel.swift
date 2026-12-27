@@ -66,7 +66,7 @@ struct HoldsVolumePanel: ViewModifier {
                 }
                 .frame(width: width, height: width + VolumeCapsule.length, alignment: .bottom)
                 .offset(x: panel.button.midX - width / 2, y: panel.button.midY - width / 2 - VolumeCapsule.length)
-                .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.24),
+                .animation(reduceMotion ? .hover : .pop,
                            value: panel.isOpen)
             }
             .onChange(of: panel.isOpen) { _, isOpen in isOpen ? startWatching() : stopWatching() }
@@ -120,7 +120,7 @@ private struct VolumeCapsule: View {
                     .frame(width: width, height: width)
                     .contentShape(.circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .pointingHand()
             .accessibilityLabel("Close Volume")
         }

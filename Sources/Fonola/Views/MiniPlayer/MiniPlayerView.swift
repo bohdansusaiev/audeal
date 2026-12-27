@@ -59,7 +59,7 @@ struct MiniPlayerView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.30, bounce: 0.12),
+            .animation(reduceMotion ? .hover : .pop,
                        value: form)
         }
         .ignoresSafeArea()
@@ -107,7 +107,7 @@ struct MiniPlayerView: View {
         if reduceMotion {
             form = next
         } else {
-            withAnimation(.spring(duration: 0.30, bounce: 0.12)) {
+            withAnimation(.pop) {
                 form = next
             }
         }

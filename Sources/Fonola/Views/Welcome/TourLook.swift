@@ -58,20 +58,21 @@ private struct TourChoice<Picture: View>: View {
             VStack(spacing: 7) {
                 picture
                     .frame(width: 142, height: 80)
-                    .clipShape(.rect(cornerRadius: 9))
-                    .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator, lineWidth: 0.5) }
+                    .clipShape(.rect(cornerRadius: Corner.card))
+                    .overlay { RoundedRectangle(cornerRadius: Corner.card).strokeBorder(.separator, lineWidth: 0.5) }
                 Text(title).font(.system(size: 13, weight: isPicked ? .semibold : .regular))
             }
             .padding(8)
-            .background(isPicked ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 16))
+            .background(isPicked ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear),
+                        in: .rect(cornerRadius: Corner.large))
             .overlay {
-                RoundedRectangle(cornerRadius: 16).strokeBorder(.tint, lineWidth: 2).opacity(isPicked ? 1 : 0)
+                RoundedRectangle(cornerRadius: Corner.large).strokeBorder(.tint, lineWidth: 2).opacity(isPicked ? 1 : 0)
             }
-            .contentShape(.rect(cornerRadius: 16))
+            .contentShape(.rect(cornerRadius: Corner.large))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.fading)
         .pointingHand()
-        .animation(.snappy(duration: 0.2), value: isPicked)
+        .animation(.click, value: isPicked)
         .accessibilityLabel(Text(title))
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
@@ -86,7 +87,7 @@ private struct LookPicture: View {
             VStack(alignment: .leading, spacing: 6) {
                 RoundedRectangle(cornerRadius: 4).fill(ground.part).frame(height: 12)
                 HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 4).fill(Color(red: 0.38, green: 0.27, blue: 0.85))
+                    RoundedRectangle(cornerRadius: 4).fill(.tint)
                     RoundedRectangle(cornerRadius: 4).fill(Color(red: 1, green: 0.62, blue: 0.48))
                 }
                 .frame(width: 66, height: 26)
@@ -108,7 +109,7 @@ private struct PlayerPicture: View {
                     if style == .sidebar { RoundedRectangle(cornerRadius: 4).fill(.tint).frame(height: 30).padding(3) }
                 }
             Color.clear.overlay(alignment: .bottom) {
-                if style == .bar { RoundedRectangle(cornerRadius: 5).fill(.tint).frame(height: 18) }
+                if style == .bar { RoundedRectangle(cornerRadius: Corner.small).fill(.tint).frame(height: 18) }
             }
         }
         .padding(6)

@@ -31,7 +31,7 @@ struct TourSearch: View {
             .clipped()
         }
         .frame(width: 440, alignment: .leading)
-        .clipShape(.rect(cornerRadius: 20))
+        .clipShape(.rect(cornerRadius: Corner.bar))
         .modifier(TourGlass(radius: 20))
         .modifier(TourScript(steps: script) { (typed, isOpen) = (Self.words, true) })
     }
@@ -60,6 +60,7 @@ struct TourSearch: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 44)
-        .background(isPicked ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+        .background(isPicked ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear),
+                    in: .rect(cornerRadius: Corner.row))
     }
 }

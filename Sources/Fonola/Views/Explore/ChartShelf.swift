@@ -20,7 +20,7 @@ struct ChartShelf: View {
                         Button { page?.wrappedValue = opens } label: {
                             Text("See all").font(.callout.weight(.semibold)).padding(.horizontal, 12)
                         }
-                        .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                        .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                     }
                 }
             }
@@ -36,8 +36,8 @@ struct ChartShelf: View {
                             TrackRow(track: track)
                         }
                     }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(start: track))
+                    .buttonStyle(.fading)
+                    .modifier(TrackActions(start: track, isRow: true))
                     .geometryGroup()   // as SongTableRow: a list in the page's own lazy stack
                 }
             }

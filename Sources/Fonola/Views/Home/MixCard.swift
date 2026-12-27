@@ -19,8 +19,8 @@ struct MixCard: View {
                     .lineLimit(2)
                     .padding(12)
             }
-            .clipShape(.rect(cornerRadius: 14))
-            .shadow(color: .black.opacity(0.3), radius: 12, y: 10)
+            .clipShape(.rect(cornerRadius: Corner.large))
+            .coverShadow()
             .modifier(CardHover())
     }
 }

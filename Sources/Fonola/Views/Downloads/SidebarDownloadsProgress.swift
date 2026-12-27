@@ -26,7 +26,7 @@ struct SidebarDownloadsProgress: View {
                 .background(.fill.quaternary, in: .capsule)
                 .contentShape(.capsule)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .pointingHand()
             .help("Show active downloads")
             .accessibilityLabel(
@@ -106,7 +106,7 @@ private struct ActiveDownloadRow: View {
         HStack(spacing: 10) {
             ArtworkView(url: item.artworkURL)
                 .frame(width: 34, height: 34)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(.callout.weight(.medium))
@@ -124,7 +124,7 @@ private struct ActiveDownloadRow: View {
                 downloads.remove(item)
             }
             .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .pointingHand()
             .foregroundStyle(.secondary)
             .help("Cancel download")

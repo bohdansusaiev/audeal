@@ -45,7 +45,7 @@ struct UpNextQueue: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay {
             if player.queue.isEmpty {
-                ContentUnavailableView("Nothing queued", systemImage: "text.alignleft",
+                ContentUnavailableView("Nothing queued", systemImage: "list.bullet",
                                        description: Text("Songs you play show up here."))
             }
         }
@@ -81,7 +81,7 @@ private struct ClearQueueStyle: ButtonStyle {
             .padding(.horizontal, 9)
             .frame(height: 28)
             .background(hovering && isEnabled ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? Press.fade : 1)
             .contentShape(.capsule)
             .pointingHand()
             .onHover { hovering = $0 }

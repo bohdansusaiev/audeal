@@ -9,6 +9,7 @@ struct SongMenu: View {
     var showsPlayNext = true
     var showsAddToQueue = true
     var showsRating = true
+    var showsAddToPlaylist = true
     @Environment(Player.self) private var player
     @Environment(Account.self) private var account
     @Environment(Downloads.self) private var downloads
@@ -41,7 +42,7 @@ struct SongMenu: View {
                 }
             }
             LibraryMenu(item: .track(track))
-            AddToPlaylistMenu(tracks: [track])
+            if showsAddToPlaylist { AddToPlaylistMenu(tracks: [track]) }
         }
         if track.isEpisode == true {
             let isPlayed = player.episodes.state(of: track) == .played

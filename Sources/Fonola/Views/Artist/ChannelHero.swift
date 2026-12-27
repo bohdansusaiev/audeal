@@ -28,7 +28,7 @@ struct ChannelHero: View {
                     .frame(width: 104, height: 104)
                     .clipShape(.circle)
                     .background(.background, in: .circle.inset(by: -3))
-                    .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
+                    .coverShadow()
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Channel").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
                     Text(artist.name).font(.system(size: 36, weight: .bold)).lineLimit(1)

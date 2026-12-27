@@ -30,10 +30,7 @@ struct PodcastsView: View {
                 }
                 if !shows.isEmpty {
                     heading("Your shows").padding(.top, episodes.isEmpty ? 0 : 10)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 142), spacing: 18)], alignment: .leading,
-                              spacing: 22) {
-                        ForEach(shows) { show in PageLink(item: show) { CardView(item: show) } }
-                    }
+                    CardGrid(items: shows, rowSpacing: 22) { show in PageLink(item: show) { CardView(item: show) } }
                 }
             }
             .padding(.horizontal, 4)

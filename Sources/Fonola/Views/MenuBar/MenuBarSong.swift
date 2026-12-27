@@ -10,7 +10,7 @@ struct MenuBarSong: View {
         HStack(spacing: 12) {
             ArtworkView(url: song?.artworkURL?.artwork(size: 112), fallback: song?.artworkURL)
                 .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 5))
+                .clipShape(.rect(cornerRadius: Corner.small))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(song?.title ?? "Nothing playing")
@@ -26,9 +26,9 @@ struct MenuBarSong: View {
             Spacer(minLength: 0)
             if account.isSignedIn, let song {
                 SaveToPlaylistButton(song: song)
-                    .buttonStyle(GlyphButtonStyle(size: 30))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
                 LikeButton(videoID: song.videoID)
-                    .buttonStyle(GlyphButtonStyle(size: 30))
+                    .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium))
             }
         }
         .contentShape(.rect)

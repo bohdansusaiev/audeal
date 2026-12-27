@@ -122,7 +122,7 @@ struct SearchView: View {
             let shown = expanded ? Array(preview.allHits.prefix(limit)) : preview.hits
             let seeAll = expanded && hasMore ? preview.showAll : nil
             hitList(shown, seeAll: seeAll, seeAllTitle: preview.context.localSectionTitle,
-                    isArtistGrid: preview.context.filter == .artists)
+                    isArtistGrid: preview.context.filter == .artists, isClosed: !expanded)
         }
 
         if let onlineError, !hits.isEmpty {
@@ -156,14 +156,14 @@ struct SearchView: View {
     private static let columnsForSongs = 4
 
     private func songsBeside(_ songs: [MusicHit]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {   // the first cover level with the top result's
             HStack {
                 Text("Songs").font(.title.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { withMotion { context = SearchContext(filter: .songs) } } label: {
                     Text("See all").font(.callout.weight(.semibold)).padding(.horizontal, 12)
                 }
-                .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                 .accessibilityLabel("See all results for Songs")
             }
             hitList(Array(songs.prefix(4)))
@@ -202,7 +202,8 @@ struct SearchView: View {
                 let shown = expanded ? data?.hits ?? group.hits : closed
                 let seeAll = expanded && (data?.hasMore == true) ? target : nil
                 heading(group.title, canExpand: canExpand, expanded: expanded) { toggleGroup(group) }
-                hitList(shown, seeAll: seeAll, seeAllTitle: group.title, isArtistGrid: group.kind == .artists)
+                hitList(shown, seeAll: seeAll, seeAllTitle: group.title, isArtistGrid: group.kind == .artists,
+                        isClosed: canExpand && !expanded)
                 if expanded, loadingGroups.contains(group.kind) {
                     ProgressView().controlSize(.small)
                 }
@@ -212,16 +213,16 @@ struct SearchView: View {
 
     @ViewBuilder
     private func hitList(_ list: [MusicHit], seeAll: SearchContext? = nil, seeAllTitle: String = "",
-                         isArtistGrid: Bool = false) -> some View {
+                         isArtistGrid: Bool = false, isClosed: Bool = false) -> some View {
         let tracks = list.compactMap(\.item.track)
         let matches = list.filter { $0.item.track == nil }
         let leadsOn = seeAll != nil && tracks.isEmpty
         // With See all's card after them, whole rows.
         let cards = leadsOn ? matches.prefix(max(1, (matches.count + 1) / columns) * columns - 1) : matches[...]
         if !cards.isEmpty {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: columns),
-                      alignment: .leading, spacing: 18) {
-                ForEach(cards) { hit in
+            let cells = cards.map(SearchCell.hit) + (leadsOn ? [.seeAll] : [])
+            CardGrid(items: cells, columns: columns, isOneRow: isClosed) { cell in
+                if case .hit(let hit) = cell {
                     PageLink(item: hit.item) {
                         CardView(item: hit.item)
                             .modifier(SubscribedBadge(item: hit.item))
@@ -236,8 +237,7 @@ struct SearchView: View {
                                 }
                             }
                     }
-                }
-                if let seeAll, leadsOn {
+                } else if let seeAll {
                     SearchSeeAllCard(title: seeAllTitle, isArtist: isArtistGrid) {
                         withMotion { context = seeAll }
                     }
@@ -245,19 +245,16 @@ struct SearchView: View {
             }
         }
         if !tracks.isEmpty {
-            LazyVStack(alignment: .leading, spacing: 4) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(tracks, id: \.videoID) { track in
-                    VStack(spacing: 4) {   // one view with its line: a lazy stack wants rows of one height
-                        Button {
-                            foundBySearch?.add(.item(.track(track)))
-                            TrackActions.play(tracks, from: track, on: player)
-                        } label: {
-                            TrackRow(track: track)
-                        }
-                        .buttonStyle(.plain)
-                        .modifier(TrackActions(start: track))
-                        Divider()
+                    Button {
+                        foundBySearch?.add(.item(.track(track)))
+                        TrackActions.play(tracks, from: track, on: player)
+                    } label: {
+                        TrackRow(track: track)
                     }
+                    .buttonStyle(.fading)
+                    .modifier(TrackActions(start: track, isRow: true))
                 }
             }
             if let seeAll {
@@ -278,7 +275,7 @@ private extension SearchView {
                         .font(.callout.weight(.semibold))
                         .padding(.horizontal, 12)
                 }
-                .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                .buttonStyle(GlyphButtonStyle(size: GlyphSize.medium, onGlass: true))
                 .accessibilityLabel(expanded ? "Show fewer results for \(title)" : "See all results for \(title)")
             }
         }
@@ -288,7 +285,7 @@ private extension SearchView {
 
     func seeAllLink(title: String, target: SearchContext) -> some View {
         Button("See all") { withMotion { context = target } }
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .pointingHand()
             .font(.callout)
             .foregroundStyle(.secondary)

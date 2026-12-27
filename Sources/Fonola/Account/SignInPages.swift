@@ -45,7 +45,7 @@ struct SignInPromise: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 14))
+            .background(.fill.tertiary, in: .rect(cornerRadius: Corner.large))
         } buttons: {
             SignInSecondButton(title: "Not Now", action: close).keyboardShortcut(.cancelAction)
             Button("Continue to Google", action: next).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
@@ -99,7 +99,7 @@ struct SignInDone: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.fill.tertiary, in: .rect(cornerRadius: 14))
+                .background(.fill.tertiary, in: .rect(cornerRadius: Corner.large))
         } buttons: {
             Button("Start Listening", action: close).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
         }

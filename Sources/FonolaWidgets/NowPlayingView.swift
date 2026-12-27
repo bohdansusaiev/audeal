@@ -66,7 +66,7 @@ struct MediumPlayer: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            SquareCover(file: song.cover, cornerRadius: 12)
+            SquareCover(file: song.cover, cornerRadius: 14)
             VStack(alignment: .leading, spacing: 0) {
                 StatusHeader(isPlaying: snapshot.isPlaying)
                 SongTitle(song: song)
@@ -89,7 +89,7 @@ struct LargePlayer: View {
             HStack(spacing: 14) {
                 Cover(file: song.cover)
                     .frame(width: 132, height: 132)
-                    .clipShape(.rect(cornerRadius: 12))
+                    .clipShape(.rect(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         StatusHeader(isPlaying: snapshot.isPlaying)
@@ -113,7 +113,7 @@ struct LargePlayer: View {
                     .padding(.top, 14)
                     .padding(.bottom, 10)
                 Text("Up Next")
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.bottom, 4)
                 // As many as fit: the large widget is shorter on some Macs than on others.
@@ -149,14 +149,14 @@ struct UpNextRow: View {
                     Text(song.title)
                         .font(.system(size: 13, weight: .medium))
                     Text(song.artist)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.65))
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
                 if let duration = song.duration {
                     Text(widgetTime(duration))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 11))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.65))
                 }
@@ -191,7 +191,7 @@ struct NothingPlaying: View {
                     .aspectRatio(1, contentMode: .fit)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Nothing playing")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                     Text("Play a song in Fonola and it shows up here, with its controls.")
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.65))

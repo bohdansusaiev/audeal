@@ -46,7 +46,7 @@ struct UpcomingList: View {
                                     QueueRow(item: item, showsHandle: false)
                                         .opacity(0.6)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.fading)
                                 .focusEffectDisabled()
                                 .contextMenu { SongMenu(track: Track(item)) }
                             }
@@ -70,7 +70,7 @@ struct UpcomingList: View {
                             Button { player.start(i) } label: {
                                 QueueRow(item: item, showsHandle: true)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.fading)
                             .focusEffectDisabled()
                             .songDrag(queued: item.id) { [Track(item)] }
                             .contextMenu {

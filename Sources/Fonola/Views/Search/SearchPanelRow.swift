@@ -42,14 +42,14 @@ struct SearchPanelRow: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.fading)
             .accessibilityAddTraits(isPicked ? .isSelected : [])
             .accessibilityActions { if plays { Button("Play", action: play) } }
             .overlay(alignment: .leading) { playButton }
             if let recent = row.recent {
                 Button("Remove \(recent.name)", systemImage: "xmark") { remove(recent) }
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .buttonStyle(GlyphButtonStyle(size: SearchPanel.removeSize))
                     // Clear, not gone: VoiceOver finds it on every row.
                     .foregroundStyle(isActive ? AnyShapeStyle(.secondary) : AnyShapeStyle(.clear))
@@ -57,7 +57,8 @@ struct SearchPanelRow: View {
                     .padding(.trailing, SearchPanel.removeInset - 8)
             }
         }
-        .background(isActive ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+        .background(isActive ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear),
+                    in: .rect(cornerRadius: Corner.row))
         .onHover { hovering = $0 }
     }
 
@@ -117,7 +118,7 @@ struct SearchPanelRow: View {
     private func cover(of item: ShelfItem) -> some View {
         ArtworkView(url: item.thumbnails.url(atLeast: 80), size: .row)
             .frame(width: SearchPanel.picture, height: SearchPanel.picture)
-            .clipShape(item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 5)))
+            .clipShape(item.isArtist ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: Corner.small)))
     }
 
     // MARK: Play
@@ -140,9 +141,9 @@ struct SearchPanelRow: View {
                 .font(.system(size: 14))
                 .foregroundStyle(.white)
                 .frame(width: SearchPanel.picture, height: SearchPanel.picture)
-                .background(.black.opacity(0.5), in: .rect(cornerRadius: 5))
+                .background(.black.opacity(0.5), in: .rect(cornerRadius: Corner.small))
                 .contentShape(.rect)
-                .buttonStyle(.plain)
+                .buttonStyle(.fading)
                 .pointingHand()
                 .padding(.leading, SearchPanel.inset - 8)
                 .accessibilityHidden(true)   // the row's own action

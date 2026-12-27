@@ -17,7 +17,7 @@ struct MenuBarUpNext: View {
                     HStack(spacing: 10) {
                         ArtworkView(url: item.artworkURL)
                             .frame(width: 24, height: 24)
-                            .clipShape(.rect(cornerRadius: 5))
+                            .clipShape(.rect(cornerRadius: Corner.small))
                             .accessibilityHidden(true)
                         Text(item.title).lineLimit(1)
                         Spacer(minLength: 8)

@@ -23,7 +23,7 @@ extension AnyTransition {
     /// By their own width: `.move` took them the window's, and most of the way was out of sight.
     static func panel(by width: CGFloat, _ animation: Animation, reduceMotion: Bool) -> AnyTransition {
         let inset = 2 * WindowChrome.sidebarInset
-        return reduceMotion ? .opacity.animation(.easeOut(duration: 0.2))
+        return reduceMotion ? .opacity.animation(.hover)
             : .offset(x: width < 0 ? width - inset : width + inset).animation(animation)
     }
 }

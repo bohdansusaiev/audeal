@@ -13,9 +13,9 @@ struct SettingsTile<Picture: View>: View {
             VStack(spacing: 5) {
                 picture
                     .frame(width: size.width, height: size.height)
-                    .clipShape(.rect(cornerRadius: 7))
+                    .clipShape(.rect(cornerRadius: Corner.card))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 7)
+                        RoundedRectangle(cornerRadius: Corner.card)
                             .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator),
                                           lineWidth: isSelected ? 2.5 : 1)
                     }
