@@ -146,6 +146,8 @@ extension FakeYouTube {
             let filter = ["EgWKAQII": "search_songs", "EgWKAQIQ": "search_videos"][params.map { String($0.prefix(8)) } ?? ""]
             return recorded(filter ?? "search")
         case "player": return player(what)
+        case "next" where what == "COMMENTS": return recordedSignedOut("comments")
+        case "next" where what.hasPrefix("Eg0SC2tKUVA3a2l3NUZrGAYy"): return recordedSignedOut("comment_replies")   // their token
         case "next": return recorded("radio")
         case "/api/stats/playback", "/api/stats/watchtime": return [:]
         case "music/get_search_suggestions": return recorded("search_suggestions")
@@ -279,6 +281,11 @@ extension FakeYouTube {
     }
 
     /// A real answer, from YTMKitTests' fixtures.
+    /// One recorded signed out, without its word that it was: the test's listener is signed in.
+    private static func recordedSignedOut(_ name: String) -> Object? {
+        recorded(name).map { page in page.filter { $0.key != "responseContext" } }
+    }
+
     private static func recorded(_ name: String) -> Object? {
         fixture("\(name).json").flatMap { try? JSONSerialization.jsonObject(with: $0) } as? Object
     }
