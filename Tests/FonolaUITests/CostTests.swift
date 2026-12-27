@@ -5,9 +5,15 @@ import Testing
 
 /// What opening a page costs, by what it shouldn't go by. No limit in milliseconds: machines differ.
 extension WindowTests {
-    /// Only what shows is made, so a library fifty times the size opens about as fast.
+    /// Only what shows is made, so a library fifty times the size opens about as fast. A page over the limit is measured
+    /// again: GitHub's Macs are shared, and one busy moment made Albums look four times as slow. A slow page stays slow.
     @Test func aBigLibraryOpensLikeASmallOne() async throws {
-        let small = try await opening(Self.library(of: 60)), big = try await opening(Self.library(of: 3000))
+        var small: [String: Double] = [:], big: [String: Double] = [:]
+        for _ in 1...3 {
+            small.merge(try await opening(Self.library(of: 60)), uniquingKeysWith: min)
+            big.merge(try await opening(Self.library(of: 3000)), uniquingKeysWith: min)
+            if big.allSatisfy({ page, cost in cost < (small[page] ?? 0) * 3 }) { break }
+        }
         for (page, cost) in big {
             let usual = try #require(small[page])
             #expect(cost < usual * 3, "\(page): \(Int(cost * 1000)) ms with 3000 things, \(Int(usual * 1000)) with 60")

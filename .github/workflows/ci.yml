@@ -54,7 +54,7 @@ jobs:
       # Whatever the step before said: the wait for a Mac is the long part, so a run tells it all.
       - name: Window tests
         if: ${{ !cancelled() }}
-        run: ./scripts/window-tests.sh
+        run: ./scripts/window-tests.sh 1080
         timeout-minutes: 20
 
   lint:
