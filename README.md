@@ -8,13 +8,13 @@
 
 A fast, reliable music player written in Swift that works without a browser.
 
-![macOS 15 or later](https://img.shields.io/badge/macOS-15%20or%20later-6246d9) ![Swift 6](https://img.shields.io/badge/Swift-6-f58a22) [![MIT License](https://img.shields.io/badge/license-MIT-6246d9)](LICENSE)
+![macOS 15 or later](https://img.shields.io/badge/macOS-15%20or%20later-2563bb) ![Swift 6](https://img.shields.io/badge/Swift-6-2563bb) [![MIT License](https://img.shields.io/badge/license-MIT-2563bb)](LICENSE)
 
-[Get Audeal](#get-audeal) · [First steps](#first-steps) · [Features](#features) · [Compare](#how-it-compares) · [Privacy](#privacy) · [Report a bug](https://github.com/bohdansusaiev/audeal/issues)
+[Get Audeal](#get-audeal) · [First steps](#first-steps) · [Features](#features) · [Privacy](#privacy) · [Report a bug](https://github.com/bohdansusaiev/audeal/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark-album.png">
-  <img src="docs/images/light-album.png" width="900" alt="Audeal's window: the sidebar, an album with the playing song in violet, and Up Next on the right">
+  <img src="docs/images/light-album.png" width="900" alt="Audeal's window: the sidebar, a soundtrack album, and Up Next on the right with the playing song in blue">
 </picture>
 
 </div>
@@ -22,19 +22,22 @@ A fast, reliable music player written in Swift that works without a browser.
 ## Why Audeal
 
 YouTube Music doesn't have a Mac app, so listening means keeping a browser tab open somewhere. Audeal is a normal Mac
-window instead, and in places we like it better than Apple Music.
+window instead.
 
-Pages open quickly, and Back takes you to the spot you scrolled to without loading everything again. Hide the window and
-it stops drawing, which saves battery. Media keys, Control Center, AirPlay and widgets all work.
+Back takes you to the spot you scrolled to. Media keys, Control Center, AirPlay and widgets all work. When you hide the
+window, the music plays on and Audeal stops drawing it.
 
 ## Get Audeal
+
+Audeal used to be called **Fonola**, and the version you can download today, 1.0, still has that name and the old icon.
+The next one will be Audeal.
 
 You need a Mac with **macOS 15 or later**. The glass look needs macOS 26.
 
 **With [Homebrew](https://brew.sh)**, in Terminal:
 
 ```sh
-brew install --cask bohdansusaiev/tap/audeal
+brew install --cask bohdansusaiev/tap/fonola
 ```
 
 **Or download it** from the [latest release](https://github.com/bohdansusaiev/audeal/releases/latest): `apple-silicon`
@@ -79,40 +82,16 @@ The app ends up in `dist`.
 | Downloads for offline listening | Comments and related songs | A Dock icon that can move with the music |
 | A sleep timer | Light and dark, with the player at the bottom or the side | Runs in macOS's sandbox |
 
-<img src="docs/images/dark-artist.png" width="49%" alt="An artist's page, with their top songs, latest video and videos">
-<img src="docs/images/dark-now.png" width="49%" alt="Now Playing, with the cover's colours filling the window">
-
-## How it compares
-
-| | Audeal | [ytms](https://github.com/kasvith/ytms) | [Kaset](https://github.com/sozercan/kaset) | [YouTube Music web app](https://music.youtube.com) |
-| --- | --- | --- | --- | --- |
-| What it is | Mac app | Mac app | Mac app | Browser tab |
-| What plays the music | macOS | macOS | [macOS, or a hidden web page](https://github.com/sozercan/kaset/blob/main/docs/playback.md) when a song can't | The browser |
-| Offline downloads | ✅ | ✅ | – | Phone app only |
-| Floating mini player | ✅ | ✅ | ✅ | – |
-| Menu bar player | ✅ | ✅ | – | – |
-| Desktop widgets | ✅ | ✅ | – | – |
-| Lyrics | Synced | Synced | Synced | Plain |
-| Crossfade | ✅ | ✅ | ✅ | – |
-| Equaliser | Not yet | – | ✅ | – |
-| Podcast library | ✅ | – | ✅ | ✅ |
-| Siri and Shortcuts | Not yet | – | ✅ | – |
-| Languages | English | English | 18 | Many |
-| To get it | Download or Homebrew | Download or Terminal script | Download or Homebrew | Nothing to install |
-
-### Speed
-
-Audeal started from ytms, so that's what we compared it with, on the same Mac:
-
-| | ytms 0.0.26 | Audeal |
-| --- | --- | --- |
-| Click to sound | 0.74 s | **0.51 s** |
-| Playlists in the sidebar after opening | 1.1 s | **0.54 s** |
-| Memory after visiting 12 pages | 192 MB | **89 MB** |
-
-<sub>Measured on 25 December 2026 on an M4 Mac, with a simulated YouTube Music that answers after 0.13 s and a library of
-200 playlists. On a real connection both take longer, and both use more memory once music plays. We haven't timed Kaset
-or the web app.</sub>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/dark-artist.png" alt="An artist's page, with their top songs, latest video and videos"></td>
+    <td width="50%"><img src="docs/images/dark-now.png" alt="Now Playing, with the cover's colours filling the window"></td>
+  </tr>
+  <tr>
+    <td align="center">An artist's page</td>
+    <td align="center">Now Playing</td>
+  </tr>
+</table>
 
 ## Privacy
 
@@ -120,7 +99,7 @@ Your Google session is stored in the macOS Keychain and goes to Google and YouTu
 from your Mac. Audeal has no analytics and no server.
 
 Lyrics come from [LRCLIB](https://lrclib.net). To find them, Audeal sends it the song's title, artist, album and length,
-and nothing about you.
+and nothing about you. It also asks GitHub whether there's a new version.
 
 The app runs in macOS's sandbox, so it can reach the internet and your Music folder but not the rest of your files.
 
