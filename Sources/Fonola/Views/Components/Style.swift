@@ -74,27 +74,6 @@ struct Columns: Layout {
     }
 }
 
-extension AnyTransition {
-    /// A page coming in, as in the design: up from a little below while it fades in; only the fade
-    /// with Reduce Motion. The page it replaces goes at once, so there's nothing to wait through.
-    static func rise(reduceMotion: Bool) -> AnyTransition {
-        .asymmetric(insertion: reduceMotion ? .opacity
-                        : .opacity.combined(with: .offset(y: 28)).combined(with: .scale(scale: 0.985)),
-                    removal: .gone)
-    }
-
-    /// Out of sight from the first moment. With `.identity` alone, a page often stays until the new one's animation is
-    /// over, the two pages' words on top of each other.
-    private static var gone: AnyTransition {
-        .modifier(active: Shown(isShown: false), identity: Shown(isShown: true)).animation(nil)
-    }
-
-    private struct Shown: ViewModifier {
-        let isShown: Bool
-        func body(content: Content) -> some View { content.opacity(isShown ? 1 : 0) }
-    }
-}
-
 // MARK: macOS 26 only
 
 extension View {

@@ -179,12 +179,12 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             page
-                // Clear of Back, on the page itself so that the one on its way out stays where it is.
+                // Clear of Back.
                 .contentMargins(.top, startsUnderBack ? WindowChrome.barHeight - WindowChrome.stripHeight : 0,
                                 for: .scrollContent)
                 .environment(\.pagePlace, places.place(of: placeID(selection)))
                 .id(selection.sharedPage)
-                .transition(.rise(reduceMotion: reduceMotion))
+                .transition(.identity)
                 .environment(\.pageTop, showsSidebar ? WindowChrome.pageTop
                              : WindowChrome.topInset + WindowChrome.toolbarHeight + WindowChrome.panelGap)
                 .modifier(RunsUnderPanels())
@@ -209,7 +209,9 @@ struct RootView: View {
                 .overlay {
                     PageSwipe(travel: pageTravel)
                 }
-            .animation(.opening, value: selection)
+            // One page for another in a single frame, as in Apple Music. Said outright: were the change
+            // animated, the old page would stay until the animation is over.
+            .animation(nil, value: selection)
             .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
                 if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
             }
@@ -485,9 +487,6 @@ private extension RootView {
         traveling = true
         page.place.comeBack()
         places.show(placeID(page.page), at: page.place)
-        // A page been to before is there at once; only a new one rises in.
-        var atOnce = Transaction()
-        atOnce.disablesAnimations = true
-        withTransaction(atOnce) { selection = page.page }
+        selection = page.page
     }
 }
