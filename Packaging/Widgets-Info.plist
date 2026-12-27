@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>FonolaWidgets</string>
+    <string>AudealWidgets</string>
     <key>CFBundleDisplayName</key>
-    <string>Fonola</string>
+    <string>Audeal</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.bohdansusaiev.echium.widgets</string>
     <key>CFBundleExecutable</key>
-    <string>FonolaWidgets</string>
+    <string>AudealWidgets</string>
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleInfoDictionaryVersion</key>

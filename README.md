@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" alt="Fonola's icon: a small radio with a blue dial">
+<img src="docs/images/icon.png" width="128" alt="Audeal's icon: a small radio with a blue dial">
 
-# Fonola
+# Audeal
 
 **Experience YouTube Music on the Mac as it should be.**
 
@@ -10,38 +10,38 @@ A fast, reliable music player written in Swift that works without a browser.
 
 ![macOS 15 or later](https://img.shields.io/badge/macOS-15%20or%20later-6246d9) ![Swift 6](https://img.shields.io/badge/Swift-6-f58a22) [![MIT License](https://img.shields.io/badge/license-MIT-6246d9)](LICENSE)
 
-[Get Fonola](#get-fonola) · [First steps](#first-steps) · [Features](#features) · [Compare](#how-it-compares) · [Privacy](#privacy) · [Report a bug](https://github.com/bohdansusaiev/fonola/issues)
+[Get Audeal](#get-audeal) · [First steps](#first-steps) · [Features](#features) · [Compare](#how-it-compares) · [Privacy](#privacy) · [Report a bug](https://github.com/bohdansusaiev/audeal/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark-album.png">
-  <img src="docs/images/light-album.png" width="900" alt="Fonola's window: the sidebar, an album with the playing song in violet, and Up Next on the right">
+  <img src="docs/images/light-album.png" width="900" alt="Audeal's window: the sidebar, an album with the playing song in violet, and Up Next on the right">
 </picture>
 
 </div>
 
-## Why Fonola
+## Why Audeal
 
-YouTube Music doesn't have a Mac app, so listening means keeping a browser tab open somewhere. Fonola is a normal Mac
+YouTube Music doesn't have a Mac app, so listening means keeping a browser tab open somewhere. Audeal is a normal Mac
 window instead, and in places we like it better than Apple Music.
 
 Pages open quickly, and Back takes you to the spot you scrolled to without loading everything again. Hide the window and
 it stops drawing, which saves battery. Media keys, Control Center, AirPlay and widgets all work.
 
-## Get Fonola
+## Get Audeal
 
 You need a Mac with **macOS 15 or later**. The glass look needs macOS 26.
 
 **With [Homebrew](https://brew.sh)**, in Terminal:
 
 ```sh
-brew install --cask bohdansusaiev/tap/fonola
+brew install --cask bohdansusaiev/tap/audeal
 ```
 
-**Or download it** from the [latest release](https://github.com/bohdansusaiev/fonola/releases/latest): `apple-silicon`
+**Or download it** from the [latest release](https://github.com/bohdansusaiev/audeal/releases/latest): `apple-silicon`
 for a Mac with an M chip, `intel` for an older one. Open the file and drag the app to Applications.
 
 macOS will refuse to open the downloaded app the first time. Apple only checks apps from paid developer accounts, and
-Fonola doesn't have one yet. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You
+Audeal doesn't have one yet. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You
 only do this once. Homebrew users don't see this, because the install removes macOS's download mark from the app.
 
 <details>
@@ -50,8 +50,8 @@ only do this once. Homebrew users don't see this, because the install removes ma
 You need [Xcode](https://apps.apple.com/app/xcode/id497799835) 26 or later.
 
 ```sh
-git clone https://github.com/bohdansusaiev/fonola.git
-cd fonola
+git clone https://github.com/bohdansusaiev/audeal.git
+cd audeal
 ./scripts/package.sh --open
 ```
 
@@ -63,8 +63,8 @@ The app ends up in `dist`.
 1. Click **Sign In**. Google's own sign-in page opens, and after that your playlists and likes are in the sidebar. You
    can skip this if you only want to search.
 2. Press <kbd>⌘</kbd> <kbd>F</kbd>, type a song or an artist, and click what you want to hear.
-3. Closing the window doesn't stop the music. Click Fonola in the Dock to get the window back. There's also a menu bar
-   player, off by default: **Show Fonola in the menu bar** in Settings.
+3. Closing the window doesn't stop the music. Click Audeal in the Dock to get the window back. There's also a menu bar
+   player, off by default: **Show Audeal in the menu bar** in Settings.
 4. <kbd>⌘</kbd> <kbd>,</kbd> opens Settings, where you can change the theme, move the player and choose what the sidebar
    shows.
 
@@ -84,7 +84,7 @@ The app ends up in `dist`.
 
 ## How it compares
 
-| | Fonola | [ytms](https://github.com/kasvith/ytms) | [Kaset](https://github.com/sozercan/kaset) | [YouTube Music web app](https://music.youtube.com) |
+| | Audeal | [ytms](https://github.com/kasvith/ytms) | [Kaset](https://github.com/sozercan/kaset) | [YouTube Music web app](https://music.youtube.com) |
 | --- | --- | --- | --- | --- |
 | What it is | Mac app | Mac app | Mac app | Browser tab |
 | What plays the music | macOS | macOS | [macOS, or a hidden web page](https://github.com/sozercan/kaset/blob/main/docs/playback.md) when a song can't | The browser |
@@ -102,9 +102,9 @@ The app ends up in `dist`.
 
 ### Speed
 
-Fonola started from ytms, so that's what we compared it with, on the same Mac:
+Audeal started from ytms, so that's what we compared it with, on the same Mac:
 
-| | ytms 0.0.26 | Fonola |
+| | ytms 0.0.26 | Audeal |
 | --- | --- | --- |
 | Click to sound | 0.74 s | **0.51 s** |
 | Playlists in the sidebar after opening | 1.1 s | **0.54 s** |
@@ -117,9 +117,9 @@ or the web app.</sub>
 ## Privacy
 
 Your Google session is stored in the macOS Keychain and goes to Google and YouTube, nowhere else. Signing out deletes it
-from your Mac. Fonola has no analytics and no server.
+from your Mac. Audeal has no analytics and no server.
 
-Lyrics come from [LRCLIB](https://lrclib.net). To find them, Fonola sends it the song's title, artist, album and length,
+Lyrics come from [LRCLIB](https://lrclib.net). To find them, Audeal sends it the song's title, artist, album and length,
 and nothing about you.
 
 The app runs in macOS's sandbox, so it can reach the internet and your Music folder but not the rest of your files.
@@ -151,6 +151,6 @@ No. YouTube and Google have nothing to do with it.
 
 ## Credits
 
-Fonola is based on [ytms](https://github.com/kasvith/ytms) by Kasun Vithanage, and began as a fork of it. Thank you, Kasun!
+Audeal is based on [ytms](https://github.com/kasvith/ytms) by Kasun Vithanage, and began as a fork of it. Thank you, Kasun!
 
 Released under the [MIT License](LICENSE). YouTube Music is a trademark of Google LLC.

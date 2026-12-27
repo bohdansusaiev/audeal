@@ -1,3 +1,0 @@
-import Fonola
-
-runFonola()

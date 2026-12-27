@@ -1,10 +1,10 @@
 #!/bin/bash
 #
-# Builds a release Fonola.app bundle (Dock identity, bundle id io.github.bohdansusaiev.echium) into dist/.
+# Builds a release Audeal.app bundle (Dock identity, bundle id io.github.bohdansusaiev.echium) into dist/.
 # Usage: scripts/package.sh [--debug | --e2e] [--intel] [--open]
-#   --debug  a debug build instead, dist/fonola-dev.app (io.github.bohdansusaiev.echium.dev), with the dev harness MCP
+#   --debug  a debug build instead, dist/audeal-dev.app (io.github.bohdansusaiev.echium.dev), with the dev harness MCP
 #            server on 127.0.0.1:47811
-#   --e2e    the debug build scripts/e2e.sh tests, dist/fonola-e2e.app (io.github.bohdansusaiev.echium.e2e): it only opens for them
+#   --e2e    the debug build scripts/e2e.sh tests, dist/audeal-e2e.app (io.github.bohdansusaiev.echium.e2e): it only opens for them
 #   --intel  the app for Intel Macs (x86_64) instead of Apple silicon; runs here under Rosetta. Releases
 #            ship one app for each (release.yml), not one universal app twice the size.
 #
@@ -14,15 +14,15 @@ cd "$(dirname "$0")/.."
 DIST="dist"
 
 CONFIG=release
-APP_NAME="Fonola"
+APP_NAME="Audeal"
 OPEN=false
 ARCH=arm64          # the app's architecture
 BUILD_ARCHS=""      # what swift build makes: a debug build only the app's (this Mac's, or --intel)
 for arg in "$@"; do
     case "$arg" in
         # A debug build is an app of its own (below): its bundle, executable and name.
-        --debug) CONFIG=debug; APP_NAME="fonola-dev" ;;
-        --e2e) CONFIG=debug; APP_NAME="fonola-e2e" ;;
+        --debug) CONFIG=debug; APP_NAME="audeal-dev" ;;
+        --e2e) CONFIG=debug; APP_NAME="audeal-e2e" ;;
         --open) OPEN=true ;;
         --intel) ARCH=x86_64; BUILD_ARCHS="--arch x86_64" ;;
         *) echo "unknown option $arg" >&2; exit 1 ;;
@@ -51,7 +51,7 @@ echo "▸ Assembling $APP_NAME.app…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-slice "$RELEASE_DIR/Fonola" "$APP/Contents/MacOS/$APP_NAME"
+slice "$RELEASE_DIR/Audeal" "$APP/Contents/MacOS/$APP_NAME"
 cp "Packaging/Info.plist"   "$APP/Contents/Info.plist"
 # The icon (Assets/AppIcon). Assets.car has it in layers, for macOS 26 to draw light, dark, clear and
 # tinted; it takes Xcode's actool, without which macOS shows the plain one, AppIcon.icns, as macOS 15 always does.
@@ -77,18 +77,18 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # SwiftPM resource bundles (YTMKit's challenge solver JS, etc.) go in Contents/Resources, the signed
 # app-bundle resource area.
-for bundle in "$RELEASE_DIR"/Fonola_*.bundle; do   # its own: what a target of an older name left there stays out
+for bundle in "$RELEASE_DIR"/Audeal_*.bundle; do   # its own: what a target of an older name left there stays out
     [ -e "$bundle" ] || continue
     [[ "$bundle" == *Tests.bundle ]] && continue   # test fixtures, there when tests were built alongside
     cp -R "$bundle" "$APP/Contents/Resources/"
 done
 # The app looks for them there (ChallengeSolver.resources); without them it can't play.
-[ -d "$APP/Contents/Resources/Fonola_YTMKit.bundle" ] || { echo "YTMKit's resources are missing" >&2; exit 1; }
+[ -d "$APP/Contents/Resources/Audeal_YTMKit.bundle" ] || { echo "YTMKit's resources are missing" >&2; exit 1; }
 
-# The desktop widgets: an app extension, the FonolaWidgets binary with its own Info.plist and sandbox.
-WIDGETS="$APP/Contents/PlugIns/FonolaWidgets.appex"
+# The desktop widgets: an app extension, the AudealWidgets binary with its own Info.plist and sandbox.
+WIDGETS="$APP/Contents/PlugIns/AudealWidgets.appex"
 mkdir -p "$WIDGETS/Contents/MacOS" "$WIDGETS/Contents/Resources"
-slice "$RELEASE_DIR/FonolaWidgets" "$WIDGETS/Contents/MacOS/FonolaWidgets"
+slice "$RELEASE_DIR/AudealWidgets" "$WIDGETS/Contents/MacOS/AudealWidgets"
 cp "Packaging/Widgets-Info.plist" "$WIDGETS/Contents/Info.plist"
 
 # The widgets' buttons are App Intents (Sources/WidgetShared, linked into both binaries). The system
@@ -126,21 +126,21 @@ else
 fi
 
 # The updater, an XPC service outside the sandbox: only with a key that releases are signed with, in
-# Updater-Info.plist or, to try it, FONOLA_RELEASE_KEY. Until there is one, no app has it.
+# Updater-Info.plist or, to try it, AUDEAL_RELEASE_KEY. Until there is one, no app has it.
 UPDATER=""
-RELEASE_KEY="${FONOLA_RELEASE_KEY:-$(/usr/libexec/PlistBuddy -c "Print :FonolaReleaseKey" Packaging/Updater-Info.plist)}"
+RELEASE_KEY="${AUDEAL_RELEASE_KEY:-$(/usr/libexec/PlistBuddy -c "Print :AudealReleaseKey" Packaging/Updater-Info.plist)}"
 if [ -n "$RELEASE_KEY" ]; then
-    UPDATER="$APP/Contents/XPCServices/FonolaUpdater.xpc"
+    UPDATER="$APP/Contents/XPCServices/AudealUpdater.xpc"
     mkdir -p "$UPDATER/Contents/MacOS"
-    slice "$RELEASE_DIR/FonolaUpdater" "$UPDATER/Contents/MacOS/FonolaUpdater"
+    slice "$RELEASE_DIR/AudealUpdater" "$UPDATER/Contents/MacOS/AudealUpdater"
     cp "Packaging/Updater-Info.plist" "$UPDATER/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :FonolaReleaseKey $RELEASE_KEY" "$UPDATER/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :AudealReleaseKey $RELEASE_KEY" "$UPDATER/Contents/Info.plist"
 fi
 
 # Strip only the packaged release copies, after metadata extraction and before signing.
 if [ "$CONFIG" = release ]; then
-    xcrun strip -S -x "$APP/Contents/MacOS/$APP_NAME" "$WIDGETS/Contents/MacOS/FonolaWidgets" \
-        ${UPDATER:+"$UPDATER/Contents/MacOS/FonolaUpdater"}
+    xcrun strip -S -x "$APP/Contents/MacOS/$APP_NAME" "$WIDGETS/Contents/MacOS/AudealWidgets" \
+        ${UPDATER:+"$UPDATER/Contents/MacOS/AudealUpdater"}
 fi
 
 # Packaging/Info.plist says the version; the release workflow passes its tag's.
@@ -152,12 +152,12 @@ if [ -n "${VERSION:-}" ]; then
         /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$UPDATER/Contents/Info.plist"
 fi
 
-# A debug build is an app of its own, fonola-dev (or fonola-e2e). Under the released id it would be the installed Fonola
+# A debug build is an app of its own, audeal-dev (or audeal-e2e). Under the released id it would be the installed Audeal
 # to macOS: the two would share, and fight over, the widgets, the notifications and the settings. Its
 # widgets read Widgets Dev (WidgetSnapshot.folder), and its update checker is off (UpdateChecker).
 ENTITLEMENTS=Packaging/Widgets.entitlements
 if [ "$CONFIG" = debug ]; then
-    BUNDLE_ID="io.github.bohdansusaiev.echium.${APP_NAME#fonola-}"
+    BUNDLE_ID="io.github.bohdansusaiev.echium.${APP_NAME#audeal-}"
     echo "▸ Naming it $APP_NAME ($BUNDLE_ID)…"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" -c "Set :CFBundleExecutable $APP_NAME" \
         -c "Set :CFBundleName $APP_NAME" -c "Set :CFBundleDisplayName $APP_NAME" "$APP/Contents/Info.plist"
@@ -172,9 +172,9 @@ fi
 # The Keychain ties the saved session to the signing team: an Apple Development certificate (free
 # with an Apple ID, made in Xcode › Settings › Accounts) keeps it the same app from build to build,
 # so it stops asking after every rebuild. Without a team, it's tied to the exact build. Failing that,
-# a self-signed "Fonola Development" identity; then ad hoc (CI, a fresh Mac). FONOLA_SIGN_IDENTITY overrides.
+# a self-signed "Audeal Development" identity; then ad hoc (CI, a fresh Mac). AUDEAL_SIGN_IDENTITY overrides.
 APPLE_DEV="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')"
-IDENTITY="${FONOLA_SIGN_IDENTITY:-${APPLE_DEV:-Fonola Development}}"
+IDENTITY="${AUDEAL_SIGN_IDENTITY:-${APPLE_DEV:-Audeal Development}}"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
     echo "▸ Code signing (${IDENTITY})…"
 else
@@ -184,25 +184,25 @@ fi
 # Inside out: the updater (no entitlements, so no sandbox) and the widget extension (sandboxed, as macOS requires of one)
 # first, then the app that seals them.
 [ -z "$UPDATER" ] || codesign --force --sign "$IDENTITY" --options runtime "$UPDATER"
-if [ "$APP_NAME" = fonola-e2e ]; then
+if [ "$APP_NAME" = audeal-e2e ]; then
     rm -r "$APP/Contents/PlugIns"   # no widgets: macOS would keep a container for them in ~/Library after the tests
     # Never in front, in the Dock or in the menu bar: the person at this Mac goes on with what they're doing.
     /usr/libexec/PlistBuddy -c "Add :LSBackgroundOnly bool true" "$APP/Contents/Info.plist"
 else
     codesign --force --sign "$IDENTITY" --options runtime --entitlements "$ENTITLEMENTS" "$WIDGETS"
 fi
-# The hardened runtime: no other program puts code in Fonola or reads its memory. A debug build lets tools in (sample, lldb).
+# The hardened runtime: no other program puts code in Audeal or reads its memory. A debug build lets tools in (sample, lldb).
 APP_ENTITLEMENTS=Packaging/App.entitlements
 if [ "$CONFIG" = debug ]; then
     APP_ENTITLEMENTS="$(mktemp)"
     cp Packaging/App.entitlements "$APP_ENTITLEMENTS"
     /usr/libexec/PlistBuddy -c "Add :com.apple.security.get-task-allow bool true" "$APP_ENTITLEMENTS"
-    if [ "$APP_NAME" = fonola-e2e ]; then
+    if [ "$APP_NAME" = audeal-e2e ]; then
         # In the sandbox as released, and let into the folder the tests give it for a home.
         KEY=com.apple.security.temporary-exception.files.absolute-path.read-write
         /usr/libexec/PlistBuddy -c "Add :$KEY array" \
             -c "Add :$KEY:0 string $(cd "$(getconf DARWIN_USER_TEMP_DIR)" && pwd -P)/" "$APP_ENTITLEMENTS"
-    else   # fonola-dev names the functions in a hang with atos, which the sandbox wouldn't run
+    else   # audeal-dev names the functions in a hang with atos, which the sandbox wouldn't run
         /usr/libexec/PlistBuddy -c "Delete :com.apple.security.app-sandbox" "$APP_ENTITLEMENTS"
     fi
 fi

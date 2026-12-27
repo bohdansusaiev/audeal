@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# Prints Fonola's Homebrew cask for one release, from its two disk images: release.yml attaches it to the release as
-# fonola.rb, and the tap (bohdansusaiev/homebrew-tap) copies it from there.
+# Prints Audeal's Homebrew cask for one release, from its two disk images: release.yml attaches it to the release as
+# audeal.rb, and the tap (bohdansusaiev/homebrew-tap) copies it from there.
 # Usage: scripts/cask.sh <version> <apple-silicon.dmg> <intel.dmg>
 #
 set -euo pipefail
@@ -11,26 +11,26 @@ ARM="$(sha "$2")"
 INTEL="$(sha "$3")"
 
 cat <<CASK
-cask "fonola" do
+cask "audeal" do
   arch arm: "apple-silicon", intel: "intel"
 
   version "$1"
   sha256 arm:   "$ARM",
          intel: "$INTEL"
 
-  url "https://github.com/bohdansusaiev/fonola/releases/download/v#{version}/fonola-v#{version}-#{arch}.dmg"
-  name "Fonola"
+  url "https://github.com/bohdansusaiev/audeal/releases/download/v#{version}/audeal-v#{version}-#{arch}.dmg"
+  name "Audeal"
   desc "Native YouTube Music client"
-  homepage "https://github.com/bohdansusaiev/fonola"
+  homepage "https://github.com/bohdansusaiev/audeal"
 
   auto_updates true
   depends_on macos: :sequoia
 
-  app "Fonola.app"
+  app "Audeal.app"
 
-  # Apple hasn't notarized Fonola, so macOS would refuse to open it. The checksums above say it's the release's own.
+  # Apple hasn't notarized Audeal, so macOS would refuse to open it. The checksums above say it's the release's own.
   postflight_steps do
-    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Fonola.app"], sudo: false
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Audeal.app"], sudo: false
   end
 
   zap trash: [

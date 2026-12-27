@@ -50,23 +50,23 @@ if [[ -n $CHANGED ]]; then
             # Nothing in the tests reads these.
             *.md|docs/*|Assets/*|Packaging/*|.github/*|LICENSE|.gitignore|.swiftlint.yml|scripts/*) ;;
             # No test has them: that they compile is all there is to know. The packaged app's have scripts/e2e.sh.
-            Sources/FonolaMain/*|Sources/FonolaWidgets/*|Sources/FonolaUpdater/*|Tests/FonolaE2ETests/*) ;;
-            Sources/Fonola/Views/*) APP=yes WINDOWS=yes ;;   # the player knows no view
-            Sources/Fonola/*|Sources/WidgetShared/*|Sources/UpdaterKit/*) PLAYER=yes APP=yes WINDOWS=yes ;;
+            Sources/AudealMain/*|Sources/AudealWidgets/*|Sources/AudealUpdater/*|Tests/AudealE2ETests/*) ;;
+            Sources/Audeal/Views/*) APP=yes WINDOWS=yes ;;   # the player knows no view
+            Sources/Audeal/*|Sources/WidgetShared/*|Sources/UpdaterKit/*) PLAYER=yes APP=yes WINDOWS=yes ;;
             Tests/YTMKitTests/*.swift) KIT=yes ;;
-            Tests/FonolaTests/*) PLAYER=yes APP=yes ;;
-            Tests/FonolaUITests/PageFuzzTests.swift|Tests/FonolaUITests/CostTests.swift|\
-            Tests/FonolaUITests/TestWindow.swift) WINDOWS=yes SLOW="" ;;
-            Tests/FonolaUITests/*) WINDOWS=yes ;;
+            Tests/AudealTests/*) PLAYER=yes APP=yes ;;
+            Tests/AudealUITests/PageFuzzTests.swift|Tests/AudealUITests/CostTests.swift|\
+            Tests/AudealUITests/TestWindow.swift) WINDOWS=yes SLOW="" ;;
+            Tests/AudealUITests/*) WINDOWS=yes ;;
             # YTMKit, which all of it is built on, the tests' own support and recorded answers, Package.swift, and
             # whatever isn't in this list yet.
             *) print "$file can change anything: everything runs."; KIT=yes PLAYER=yes APP=yes WINDOWS=yes SLOW=""; break ;;
         esac
     done
     [[ -z $KIT ]] && print "– skipped: YTMKitTests, nothing they use has changed"
-    if [[ -z $APP ]]; then print "– skipped: FonolaTests, nothing they use has changed"
+    if [[ -z $APP ]]; then print "– skipped: AudealTests, nothing they use has changed"
     elif [[ -z $PLAYER ]]; then print "– skipped: the player's tests, only views have changed"; fi
-    if [[ -z $WINDOWS ]]; then print "– skipped: FonolaUITests, nothing they use has changed"
+    if [[ -z $WINDOWS ]]; then print "– skipped: AudealUITests, nothing they use has changed"
     elif [[ -n $SLOW ]]; then print "– skipped: the slowest window tests, ${${SLOW//[()]/}//|/, }. Run them all before a PR"; fi
 fi
 
@@ -116,7 +116,7 @@ windows() {   # tests to run, tests to leave out
     # They wait for the app however long it takes, so the player's tests, which go by the clock, go first.
     setopt local_options bg_nice
     local start=$EPOCHREALTIME share=$(mktemp -d "$LOGS/share.XXXX") n
-    for n in {1..$SHARERS}; do FONOLA_SHARE=$share part "windows $n" FonolaUITests "$1" "$2" & done
+    for n in {1..$SHARERS}; do AUDEAL_SHARE=$share part "windows $n" AudealUITests "$1" "$2" & done
     wait
     # Each leaves a word in its test's file at the end, passed or failed.
     local taken=($share/*(N)) run=($share/*(NL+0))
@@ -129,10 +129,10 @@ windows() {   # tests to run, tests to leave out
 
 [[ -n $WINDOWS ]] && windows "" "$SLOW" &
 # The player's first, before the others that use every core. All of these are done before the window tests are.
-[[ -n $PLAYER ]] && part player FonolaTests Player ""
-[[ -n $APP ]] && part app FonolaTests "" '^FonolaTests\.Player' &
+[[ -n $PLAYER ]] && part player AudealTests Player ""
+[[ -n $APP ]] && part app AudealTests "" '^AudealTests\.Player' &
 [[ -n $KIT ]] && part YTMKit YTMKitTests "" "" &
 wait
-[[ -n $ROUNDS ]] && FONOLA_FUZZ_ROUNDS=$ROUNDS windows '.*fuzzPages' ""
+[[ -n $ROUNDS ]] && AUDEAL_FUZZ_ROUNDS=$ROUNDS windows '.*fuzzPages' ""
 printf "%.0f s after the build\n" $((EPOCHREALTIME - START))
 [[ ! -e "$LOGS/failed" ]]

@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// Replaces the installed app with a release, after checking everything about it itself: this runs outside the
-/// sandbox (FonolaUpdater), so whoever asks isn't trusted. The release has to be signed with Fonola's own key. That
+/// sandbox (AudealUpdater), so whoever asks isn't trusted. The release has to be signed with Audeal's own key. That
 /// comes first, so nothing a stranger made is ever unpacked. An ad-hoc signature says nothing of who made an app.
 public struct AppReplacer {
     public let installed: URL
@@ -11,7 +11,7 @@ public struct AppReplacer {
     /// Makes two folders trade places, returning 0 or the error. Tests make it fail.
     var swap: (URL, URL) -> Int32 = AppReplacer.exchange
 
-    /// No Fonola is near this: a caller can't fill the disk.
+    /// No Audeal is near this: a caller can't fill the disk.
     private static let largestArchive = 500_000_000
 
     public init(installed: URL, releaseKey: String?) {
@@ -26,7 +26,7 @@ public struct AppReplacer {
         else { throw UpdateFailure.noReleaseKey }
         guard let signatureData = Data(base64Encoded: signature, options: .ignoreUnknownCharacters),
               key.isValidSignature(signatureData, for: checksum)
-        else { throw UpdateFailure.notFromFonola }
+        else { throw UpdateFailure.notFromAudeal }
 
         let files = FileManager.default
         let folder = installed.deletingLastPathComponent()

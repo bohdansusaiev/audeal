@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Fonola</string>
+    <string>Audeal</string>
     <key>CFBundleDisplayName</key>
-    <string>Fonola</string>
+    <string>Audeal</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.bohdansusaiev.echium</string>
     <key>CFBundleExecutable</key>
-    <string>Fonola</string>
+    <string>Audeal</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -30,7 +30,7 @@
             <key>UTTypeIdentifier</key>
             <string>io.github.bohdansusaiev.echium.playlist-rows</string>
             <key>UTTypeDescription</key>
-            <string>Fonola playlist rows</string>
+            <string>Audeal playlist rows</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>
@@ -40,7 +40,7 @@
             <key>UTTypeIdentifier</key>
             <string>io.github.bohdansusaiev.echium.songs</string>
             <key>UTTypeDescription</key>
-            <string>Fonola songs</string>
+            <string>Audeal songs</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>
