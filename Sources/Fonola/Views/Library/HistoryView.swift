@@ -42,7 +42,8 @@ struct HistoryView: View {
             } else if sections == nil {
                 ProgressView()
             } else if sections?.isEmpty == true {
-                NothingHere("Nothing played yet", detail: "Songs you play show up here.")
+                ContentUnavailableView("Nothing played yet", systemImage: "clock",
+                                       description: Text("Songs you play show up here."))
             }
         }
         .navigationTitle("History")

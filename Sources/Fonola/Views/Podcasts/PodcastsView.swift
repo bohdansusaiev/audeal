@@ -56,7 +56,8 @@ struct PodcastsView: View {
         } else if !hasLoaded {
             ProgressView()
         } else {
-            NothingHere("No podcasts yet", detail: "Search for a podcast, open it and choose Follow.")
+            ContentUnavailableView("No podcasts yet", systemImage: "mic",
+                                   description: Text("Search for a podcast, open it and choose Follow."))
         }
     }
 

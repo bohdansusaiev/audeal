@@ -155,8 +155,9 @@ struct LibraryView: View {
         } else if page == nil && visible.isEmpty {
             ProgressView()
         } else if visible.isEmpty {
-            NothingHere(section == .albums ? "No albums yet" : section == .artists ? "No artists yet"
-                            : "Nothing here yet")
+            ContentUnavailableView(section == .albums ? "No albums yet" : section == .artists ? "No artists yet"
+                                       : "Nothing here yet", systemImage: section == .albums ? "square.stack"
+                                       : section == .artists ? "music.microphone" : "music.note")
         }
     }
 

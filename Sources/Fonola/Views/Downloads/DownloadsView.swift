@@ -36,8 +36,8 @@ struct DownloadsView: View {
         .keepsPlace()
         .pageStatus {
             if downloads.index.items.isEmpty && downloads.index.songs.isEmpty {
-                NothingHere("No downloads yet",
-                            detail: "Download a song, an album or a playlist from its menu.")
+                ContentUnavailableView("No downloads yet", systemImage: "arrow.down.circle",
+                                       description: Text("Download a song, an album or a playlist from its menu."))
             }
         }
         .confirmationDialog("Remove all downloads?", isPresented: $confirmsRemoval) {
