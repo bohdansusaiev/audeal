@@ -46,8 +46,9 @@ extension WindowTests {
     }
 
     /// Hidden or shown, the sidebar slides by its whole width, solid: fading over the page, their words were on top of
-    /// each other for a quarter of a second.
+    /// each other for a quarter of a second. With Reduce Motion, as GitHub's Macs have it, it fades where it is instead.
     @Test(arguments: PlayerStyle.allCases) func theSidebarSlidesOutWhole(style: PlayerStyle) async throws {
+        let staysPut = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         try await TestWindow.with(Self.small, animates: true, player: style) { fonola in
             try await fonola.open("liked")
             let width = try #require(fonola.sidebar).frame.width
@@ -57,13 +58,17 @@ extension WindowTests {
                 for _ in 0..<30 {
                     try await Task.sleep(for: .milliseconds(10))
                     guard let sidebar = fonola.sidebar, sidebar.frame.width < 430 else { continue }
-                    #expect(fonola.opacity(sidebar.layer, onScreen: true) > 0.98)
+                    if !staysPut { #expect(fonola.opacity(sidebar.layer, onScreen: true) > 0.98) }
                     if let layer = sidebar.layer?.presentation(),
                        let root = fonola.window.contentView?.layer?.presentation() {
                         places.append(layer.convert(layer.bounds, to: root).minX)
                     }
                 }
-                #expect((places.min() ?? 0) < -width / 2, "showing: \(shows), \(places)")
+                if staysPut {
+                    #expect(places.allSatisfy { abs($0 - (places.first ?? 0)) < 1 }, "showing: \(shows), \(places)")
+                } else {
+                    #expect((places.min() ?? 0) < -width / 2, "showing: \(shows), \(places)")
+                }
                 try await Task.sleep(for: .milliseconds(500))
             }
         }
