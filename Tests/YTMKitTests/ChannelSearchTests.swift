@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import YTMKit
 
@@ -55,9 +56,9 @@ struct ChannelSearchTests {
         let client = YTMClient(session: URLSession(configuration: configuration),
                                visitors: VisitorStore(load: { nil }, save: { _ in }))
         var updates = client.searching("anjunadeep", grace: .milliseconds(10)).makeAsyncIterator()
-        let start = ContinuousClock.now
         #expect(try await updates.next() != nil)
-        #expect(ContinuousClock.now - start < .seconds(5))
+        // Not timed: a busy Mac takes seconds for this.
+        #expect(!StuckVideos.gaveUp.withLock { $0 }, "they came while the channel's request was still stuck")
     }
 
     /// Where the results show already, what's about to be clicked isn't moved.
@@ -73,7 +74,11 @@ struct ChannelSearchTests {
 private final class StuckVideos: URLProtocol, @unchecked Sendable {
     override static func canInit(with request: URLRequest) -> Bool { true }
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
+    /// The search for videos was let go of, once its time was up.
+    static let gaveUp = OSAllocatedUnfairLock(initialState: false)
+    private var isStuck = false
+
+    override func stopLoading() { if isStuck { Self.gaveUp.withLock { $0 = true } } }
 
     override func startLoading() {
         guard let url = request.url else { return }
@@ -83,7 +88,10 @@ private final class StuckVideos: URLProtocol, @unchecked Sendable {
             var buffer = [UInt8](repeating: 0, count: 4096)
             while case let read = stream.read(&buffer, maxLength: buffer.count), read > 0 { body.append(contentsOf: buffer[..<read]) }
         }
-        if String(bytes: body, encoding: .utf8)?.contains("\"params\"") == true { return }
+        if String(bytes: body, encoding: .utf8)?.contains("\"params\"") == true {
+            isStuck = true
+            return
+        }
         let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data("{}".utf8))
