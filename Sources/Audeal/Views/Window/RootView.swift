@@ -176,72 +176,116 @@ struct RootView: View {
     @Namespace private var barCover
     @Namespace private var sidebarCover
 
+    // In parts: as one expression it was more than Xcode 26's compiler takes ("unable to type-check").
     var body: some View {
+        followingChanges
+        .overlay {
+            if showsNowPlaying {
+                // A quick fade, while the cover flies between the player and its place here.
+                ZStack(alignment: .bottom) {
+                    NowPlayingView(cover: playerIsInSidebar ? sidebarCover : barCover).ignoresSafeArea()
+                    PlaylistChangeBanner().padding(.bottom, 22).modifier(FadesAroundCover())
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isModal)   // VoiceOver would still read the page it covers
+                .transition(.nowPlaying(reduceMotion: reduceMotion))
+            }
+        }
+        .animation(.opening, value: showsNowPlaying)
+        .environment(\.showsNowPlaying, $showsNowPlaying)
+        .environment(\.isFullScreen, isFullScreen)
+        .environment(reveal)
+        .environment(\.page, $selection)
+        .environment(\.saveToPlaylistRequest, $savesToPlaylist)
+        .environment(\.newPlaylist, $newPlaylist)
+        .sheet(item: $newPlaylist, content: NewPlaylistSheet.init)
+        .openLinkSheet($openLink)
+        .focusedSceneValue(\.nowPlaying, $showsNowPlaying)
+        .focusedSceneValue(\.showsSidebar, $showsSidebar)
+        .focusedSceneValue(\.travel, pageTravel)
+        .focusedSceneValue(\.saveToPlaylist, $savesToPlaylist)
+        .focusedSceneValue(\.newPlaylist, $newPlaylist)
+        // Save to Playlist's changes go on this window's undo list, wherever they were made.
+        .onChange(of: undoManager, initial: true) { account.saver.undoManager = undoManager }
+        #if DEBUG
+        .modifier(DevWindowHooks(selection: $selection, showsSidebar: $showsSidebar, showsUpNext: $showsUpNext,
+                                 showsNowPlaying: $showsNowPlaying, query: $query,
+                                 submittedQuery: submittedQuery, search: search, travel: pageTravel))
+        #endif
+    }
+
+    /// The page with the bar of controls over it, from one side of the window to the other.
+    private var pageArea: some View {
+        page
+            // Clear of Back.
+            .contentMargins(.top, startsUnderBack ? WindowChrome.barHeight - WindowChrome.stripHeight : 0,
+                            for: .scrollContent)
+            .environment(\.pagePlace, places.place(of: placeID(selection)))
+            .id(selection.sharedPage)
+            .transition(.identity)
+            .environment(\.pageTop, showsSidebar ? WindowChrome.pageTop
+                         : WindowChrome.topInset + WindowChrome.toolbarHeight + WindowChrome.panelGap)
+            .modifier(RunsUnderPanels())
+            .scrollBounceBehavior(.basedOnSize)
+            // The window's first focus, and again on each new page (its old one going
+            // took focus with it): not the search field (Space would type into it) nor,
+            // with keyboard navigation on, Shuffle. defaultFocus alone loses.
+            .holdsFocus($pageHasFocus)
+            // Again when it's built anew (Home, signing in at launch: its old one going took focus
+            // with it, to the sidebar's first row). A moment after: asked for at once, it's ignored
+            // when the deployment target is macOS 15, and focus stays where macOS put it.
+            .task(id: pageIdentity) {
+                await Task.yield()
+                if opensToSearch {
+                    opensToSearch = false
+                    searchFocusRequest += 1
+                } else {
+                    pageHasFocus = true
+                }
+            }
+            .linkDrop(.play, cornerRadius: Corner.large)
+            .overlay {
+                PageSwipe(travel: pageTravel)
+            }
+        // One page for another in a single frame, as in Apple Music. Said outright: were the change
+        // animated, the old page would stay until the animation is over.
+        .animation(nil, value: selection)
+        .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
+            if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
+        }
+        // Between the sidebar and Up Next.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The sidebar's player card hides with the sidebar: the floating bar has the player meanwhile.
+            if !playerIsInSidebar { PlayerBar(showsUpNext: $showsUpNext, cover: barCover) }
+        }
+        .modifier(PageRoom(leading: contentLeading, trailing: contentTrailing,
+                           target: [contentLeading, contentTrailing], last: lastRoom, windowWidth: windowWidth))
+        // The strip over the page: the page scrolls on under it, its content starting below.
+        .topBar(spacing: WindowChrome.panelGap) {
+            TopBar(goBack: showsBack ? { travel(from: &back, to: &forward) } : nil,
+                   showsSidebar: showsSidebar, showSidebar: { showsSidebar = true },
+                   movesWindow: !selection.hasSearchField || !showsSidebar)
+                .animation(reduceMotion ? nil : .hover, value: showsBack)
+                // Full screen: below the menu bar; with the window's buttons over the page, on a sheet of blur.
+                .background(alignment: .bottom) {
+                    if !showsSidebar {
+                        MenuBarBackdrop(reveal: reveal,
+                                        barHeight: WindowChrome.topInset + WindowChrome.toolbarHeight)
+                            .padding(.horizontal, -16)
+                    }
+                }
+                .followsMenuBar(reveal)
+                .padding(.leading, contentLeading)
+                .padding(.trailing, contentTrailing)
+                // The window's buttons are over the page then.
+                .background(alignment: .top) { if !showsSidebar { TopBarBackdrop(reveal: reveal) } }
+        }
+    }
+
+    /// The page and the panels at its sides.
+    private var panels: some View {
         ZStack(alignment: .topLeading) {
-            page
-                // Clear of Back.
-                .contentMargins(.top, startsUnderBack ? WindowChrome.barHeight - WindowChrome.stripHeight : 0,
-                                for: .scrollContent)
-                .environment(\.pagePlace, places.place(of: placeID(selection)))
-                .id(selection.sharedPage)
-                .transition(.identity)
-                .environment(\.pageTop, showsSidebar ? WindowChrome.pageTop
-                             : WindowChrome.topInset + WindowChrome.toolbarHeight + WindowChrome.panelGap)
-                .modifier(RunsUnderPanels())
-                .scrollBounceBehavior(.basedOnSize)
-                // The window's first focus, and again on each new page (its old one going
-                // took focus with it): not the search field (Space would type into it) nor,
-                // with keyboard navigation on, Shuffle. defaultFocus alone loses.
-                .holdsFocus($pageHasFocus)
-                // Again when it's built anew (Home, signing in at launch: its old one going took focus
-                // with it, to the sidebar's first row). A moment after: asked for at once, it's ignored
-                // when the deployment target is macOS 15, and focus stays where macOS put it.
-                .task(id: pageIdentity) {
-                    await Task.yield()
-                    if opensToSearch {
-                        opensToSearch = false
-                        searchFocusRequest += 1
-                    } else {
-                        pageHasFocus = true
-                    }
-                }
-                .linkDrop(.play, cornerRadius: Corner.large)
-                .overlay {
-                    PageSwipe(travel: pageTravel)
-                }
-            // One page for another in a single frame, as in Apple Music. Said outright: were the change
-            // animated, the old page would stay until the animation is over.
-            .animation(nil, value: selection)
-            .overlay(alignment: .bottom) {   // above the floating bar, centred under the page
-                if !showsNowPlaying { PlaylistChangeBanner().padding(.bottom, 22) }
-            }
-            // Between the sidebar and Up Next.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // The sidebar's player card hides with the sidebar: the floating bar has the player meanwhile.
-                if !playerIsInSidebar { PlayerBar(showsUpNext: $showsUpNext, cover: barCover) }
-            }
-            .modifier(PageRoom(leading: contentLeading, trailing: contentTrailing,
-                               target: [contentLeading, contentTrailing], last: lastRoom, windowWidth: windowWidth))
-            // The strip over the page: the page scrolls on under it, its content starting below.
-            .topBar(spacing: WindowChrome.panelGap) {
-                TopBar(goBack: showsBack ? { travel(from: &back, to: &forward) } : nil,
-                       showsSidebar: showsSidebar, showSidebar: { showsSidebar = true },
-                       movesWindow: !selection.hasSearchField || !showsSidebar)
-                    .animation(reduceMotion ? nil : .hover, value: showsBack)
-                    // Full screen: below the menu bar; with the window's buttons over the page, on a sheet of blur.
-                    .background(alignment: .bottom) {
-                        if !showsSidebar {
-                            MenuBarBackdrop(reveal: reveal,
-                                            barHeight: WindowChrome.topInset + WindowChrome.toolbarHeight)
-                                .padding(.horizontal, -16)
-                        }
-                    }
-                    .followsMenuBar(reveal)
-                    .padding(.leading, contentLeading)
-                    .padding(.trailing, contentTrailing)
-                    // The window's buttons are over the page then.
-                    .background(alignment: .top) { if !showsSidebar { TopBarBackdrop(reveal: reveal) } }
-            }
+            pageArea
             if showsSidebar {
                 Sidebar(selection: $selection, openHome: openHome, cover: sidebarCover, showsUpNext: $showsUpNext,
                         reveal: WindowChrome.sidebarFloats ? nil : reveal)
@@ -278,6 +322,11 @@ struct RootView: View {
             .accessibilityHidden(true)
         }
         .ignoresSafeArea()
+    }
+
+    /// With the window's own bar.
+    private var inWindow: some View {
+        panels
         .toolbar {
             // Keep a permanent 1×1 principal item so macOS always uses the tall toolbar titlebar
             // (locking the traffic lights to x=19..79, y=19..33 in every state and avoiding any
@@ -305,6 +354,13 @@ struct RootView: View {
         // bar; the sidebar and the bar of controls move down for them, the page stays still.
         .windowToolbarFullScreenVisibility(.onHover)
         .background { FullScreenReader(isFullScreen: $isFullScreen) }
+    }
+}
+
+private extension RootView {
+    /// With what a new page, another account or Now Playing closing sets off.
+    var followingChanges: some View {
+        inWindow
         .onChange(of: showsNowPlaying) { _, shows in
             if !shows, !closesToSearch { pageHasFocus = true }   // back to the page, not the toolbar's first button
             closesToSearch = false
@@ -331,43 +387,8 @@ struct RootView: View {
         }
         .modifier(HoldsVolumePanel())
         .modifier(AccountSheets())
-        .overlay {
-            if showsNowPlaying {
-                // A quick fade, while the cover flies between the player and its place here.
-                ZStack(alignment: .bottom) {
-                    NowPlayingView(cover: playerIsInSidebar ? sidebarCover : barCover).ignoresSafeArea()
-                    PlaylistChangeBanner().padding(.bottom, 22).modifier(FadesAroundCover())
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityAddTraits(.isModal)   // VoiceOver would still read the page it covers
-                .transition(.nowPlaying(reduceMotion: reduceMotion))
-            }
-        }
-        .animation(.opening, value: showsNowPlaying)
-        .environment(\.showsNowPlaying, $showsNowPlaying)
-        .environment(\.isFullScreen, isFullScreen)
-        .environment(reveal)
-        .environment(\.page, $selection)
-        .environment(\.saveToPlaylistRequest, $savesToPlaylist)
-        .environment(\.newPlaylist, $newPlaylist)
-        .sheet(item: $newPlaylist, content: NewPlaylistSheet.init)
-        .openLinkSheet($openLink)
-        .focusedSceneValue(\.nowPlaying, $showsNowPlaying)
-        .focusedSceneValue(\.showsSidebar, $showsSidebar)
-        .focusedSceneValue(\.travel, pageTravel)
-        .focusedSceneValue(\.saveToPlaylist, $savesToPlaylist)
-        .focusedSceneValue(\.newPlaylist, $newPlaylist)
-        // Save to Playlist's changes go on this window's undo list, wherever they were made.
-        .onChange(of: undoManager, initial: true) { account.saver.undoManager = undoManager }
-        #if DEBUG
-        .modifier(DevWindowHooks(selection: $selection, showsSidebar: $showsSidebar, showsUpNext: $showsUpNext,
-                                 showsNowPlaying: $showsNowPlaying, query: $query,
-                                 submittedQuery: submittedQuery, search: search, travel: pageTravel))
-        #endif
     }
-}
 
-private extension RootView {
     /// A page as it was left: a search with its words, scope and filter.
     private struct Visit {
         let page: SidebarItem
