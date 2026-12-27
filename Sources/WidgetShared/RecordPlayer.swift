@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Fonola's mark, a record and its arm, drawn on a 1024-point grid, and the small one made from it for the menu bar and
-/// the widgets. At that size it's clearer than the icon's capybara.
+/// the widgets. At that size it's clearer than the icon's radio.
 public enum RecordPlayer {
     private static let center = CGPoint(x: 512, y: 512)
     /// How far across the record is.

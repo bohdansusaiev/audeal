@@ -135,7 +135,7 @@ struct TourGlass: ViewModifier {
     }
 }
 
-/// The colours that drift behind the pages: caramel and coral.
+/// The colours that drift behind the pages: the accent's blue, and coral.
 struct TourGlow: View {
     @Environment(\.tourMoves) private var moves
     @Environment(\.colorScheme) private var colorScheme
@@ -144,7 +144,7 @@ struct TourGlow: View {
     var body: some View {
         let dark = colorScheme == .dark
         ZStack(alignment: .topLeading) {
-            blob(AccentChoice.caramel.color.opacity(dark ? 0.5 : 0.42), size: CGSize(width: 480, height: 390))
+            blob(AccentChoice.wash.color.opacity(dark ? 0.5 : 0.42), size: CGSize(width: 480, height: 390))
                 .offset(x: drifts ? 46 : 0, y: drifts ? -64 : -90)
             blob(dark ? Color(red: 0.84, green: 0.35, blue: 0.47).opacity(0.36)
                       : Color(red: 1, green: 0.59, blue: 0.43).opacity(0.42),
@@ -175,7 +175,7 @@ struct TourGlow: View {
     }
 }
 
-/// The icon, its capybara nodding as it does in the Dock.
+/// The icon, its speaker breathing as it does in the Dock.
 struct TourIcon: View {
     let size: Double
     @Environment(\.tourMoves) private var moves
@@ -186,7 +186,7 @@ struct TourIcon: View {
         if let art = PlayingIcon.art(isDark: colorScheme == .dark) {
             TimelineView(.animation(paused: !moves)) { time in
                 let passed = max(0, time.date.timeIntervalSince(start))
-                DockNod(moment: passed / DockNod.loopTime, depth: moves ? min(1, passed) : 0,
+                DockRadio(moment: passed / DockRadio.loopTime, depth: moves ? min(1, passed) : 0,
                            art: art, size: size)
             }
             .onChange(of: moves) { start = .now }

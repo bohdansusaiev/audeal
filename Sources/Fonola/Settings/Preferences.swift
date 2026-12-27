@@ -56,18 +56,18 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// Accent: Fonola's own cocoa and cream by default; the Mac's, or a system color.
+/// Accent: Fonola's own blue by default; the Mac's, or a system color.
 enum AccentChoice: String, CaseIterable, Identifiable {
     case system
-    case cocoa = "violet"   // saved under the name of the color it was until 1.0
+    case fonola = "violet"   // saved under the name of the color it was until 1.0
     case red, orange, green, blue, purple, graphite
     /// Until the person picks one.
-    static let standard = cocoa
+    static let standard = fonola
     var id: Self { self }
     var color: Color? {
         switch self {
         case .system: nil
-        case .cocoa: Color(nsColor: Self.own)
+        case .fonola: Color(nsColor: Self.own)
         case .red: .red
         case .orange: .orange
         case .green: .green
@@ -78,13 +78,13 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 
     /// Its name in Settings, for VoiceOver.
-    var name: String { self == .cocoa ? "Cocoa" : rawValue.capitalized }
+    var name: String { self == .fonola ? "Fonola blue" : rawValue.capitalized }
 
-    /// Cocoa in the light, cream in the dark, where cocoa would sink in.
-    static let own = NSColor(name: "fonolaCocoa") { appearance in
+    /// The icon's blue, a lighter one in the dark.
+    static let own = NSColor(name: "fonolaBlue") { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 240 / 255, green: 220 / 255, blue: 182 / 255, alpha: 1)
-            : NSColor(srgbRed: 122 / 255, green: 74 / 255, blue: 43 / 255, alpha: 1)
+            ? NSColor(srgbRed: 115 / 255, green: 177 / 255, blue: 246 / 255, alpha: 1)
+            : NSColor(srgbRed: 37 / 255, green: 99 / 255, blue: 187 / 255, alpha: 1)
     }
 
     /// What Fonola tints with: the choice's color, or nil to follow the Mac's accent. With Multicolor
@@ -99,7 +99,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     @MainActor var appleAccentNumber: Int? {
         switch self {
         case .system: MacAccent.shared.isMulticolor ? Self.standard.appleAccentNumber : nil
-        case .cocoa: -2   // no accent of the person's own: AppKit takes the app's, AccentColor in Assets.car
+        case .fonola: -2   // no accent of the person's own: AppKit takes the app's, AccentColor in Assets.car
         case .red: 0
         case .orange: 1
         case .green: 3
@@ -168,29 +168,28 @@ enum AccentChoice: String, CaseIterable, Identifiable {
 
     /// Fonola's own, picked or for a Mac set to Multicolor.
     func isOwn(macIsMulticolor: @autoclosure () -> Bool) -> Bool {
-        self == .cocoa || self == .system && macIsMulticolor()
+        self == .fonola || self == .system && macIsMulticolor()
     }
 
-    /// Words and symbols on the accent: cream on cocoa and cocoa on cream; white on the others.
+    /// Words and symbols on the accent: near black on the lighter blue; white on the others.
     func words(in scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Color {
         guard isOwn(macIsMulticolor: macIsMulticolor()) else { return .white }
-        return scheme == .dark ? Color(red: 58 / 255, green: 36 / 255, blue: 20 / 255)
-            : Color(red: 1, green: 243 / 255, blue: 220 / 255)
+        return scheme == .dark ? Color(red: 6 / 255, green: 26 / 255, blue: 51 / 255) : .white
     }
 
     /// How much of the accent is in the playing song's row (`playingRow`).
     static func rowTint(for scheme: ColorScheme) -> Double { scheme == .dark ? 0.2 : 0.12 }
 
-    /// In place of cocoa in that row: so thin, cocoa itself is only grey.
-    static let caramel = RGB(r: 0.86, g: 0.55, b: 0.2)
-    func warmsRow(in scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Bool {
+    /// In place of the light one in that row: so thin, it would be only grey.
+    static let wash = RGB(r: 0.25, g: 0.56, b: 0.95)
+    func washesRow(in scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Bool {
         scheme == .light && isOwn(macIsMulticolor: macIsMulticolor())
     }
 
     /// What that makes of the page behind it.
     @MainActor func playingSurface(for scheme: ColorScheme) -> RGB {
         let page = scheme == .dark ? RGB(r: 0.11, g: 0.11, b: 0.125) : RGB(r: 0.953, g: 0.953, b: 0.965)
-        let accent = warmsRow(in: scheme, macIsMulticolor: MacAccent.shared.isMulticolor) ? Self.caramel
+        let accent = washesRow(in: scheme, macIsMulticolor: MacAccent.shared.isMulticolor) ? Self.wash
             : resolvedRGB(for: scheme)
         let part = Self.rowTint(for: scheme)
         return RGB(r: page.r + (accent.r - page.r) * part, g: page.g + (accent.g - page.g) * part,
@@ -200,7 +199,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     @MainActor private func resolvedRGB(for scheme: ColorScheme) -> RGB {
         let nsColor: NSColor = switch self {
         case .system: MacAccent.shared.isMulticolor ? Self.own : .controlAccentColor
-        case .cocoa: Self.own
+        case .fonola: Self.own
         case .red: .systemRed
         case .orange: .systemOrange
         case .green: .systemGreen
@@ -244,10 +243,10 @@ struct PlayingRow: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         let scheme = environment.colorScheme, part = AccentChoice.rowTint(for: scheme)
         let accent = UserDefaults.standard.string(forKey: "accent").flatMap(AccentChoice.init) ?? .standard
-        guard accent.warmsRow(in: scheme, macIsMulticolor: MacAccent.read()) else {
+        guard accent.washesRow(in: scheme, macIsMulticolor: MacAccent.read()) else {
             return AnyShapeStyle(.tint.opacity(part))
         }
-        return AnyShapeStyle(AccentChoice.caramel.color.opacity(part))
+        return AnyShapeStyle(AccentChoice.wash.color.opacity(part))
     }
 }
 

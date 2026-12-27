@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" alt="Fonola's icon: a smiling capybara on cream">
+<img src="docs/images/icon.png" width="128" alt="Fonola's icon: a small radio with a blue dial">
 
 # Fonola
 

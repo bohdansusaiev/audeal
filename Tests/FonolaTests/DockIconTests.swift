@@ -5,7 +5,7 @@ import WidgetShared
 
 /// The Dock icon while a song plays: the still one unless the moving one is picked.
 struct DockIconTests {
-    @Test func theCapybaraNodsOnlyWhenPicked() {
+    @Test func theSpeakerBreathesOnlyWhenPicked() {
         let defaults = MemoryDefaults()
         #expect(PlayingIcon.chosen(in: defaults) == .still)
         for icon in PlayingIcon.allCases {
@@ -62,15 +62,18 @@ struct DockIconTests {
         }
     }
 
-    /// It starts from the icon's own place, where the still icon takes over, and only ever goes down from there.
-    @Test func theNodEndsWhereItStarts() {
-        #expect(DockNod.degrees(at: 0) == 0 && abs(DockNod.degrees(at: 1)) < 0.001)
-        for moment in stride(from: 0.0, through: 1, by: 0.02) { #expect(DockNod.degrees(at: moment) >= 0) }
-        let step = 1 / Double(DockNod.frameCount)
-        #expect(DockNod.degrees(at: 1 - step) < 0.1)
+    /// The holes never meet, nor go away, and the loop has no seam.
+    @Test func theBreathEndsWhereItStarts() {
+        for column in 0..<DockRadio.columns {
+            #expect(abs(DockRadio.swell(column, at: 0) - DockRadio.swell(column, at: 1)) < 0.001)
+            #expect(DockRadio.swell(column, at: 0.3) == DockRadio.swell(DockRadio.columns - 1 - column, at: 0.3))
+            for moment in stride(from: 0.0, to: 1, by: 0.02) {
+                #expect((0.7...1.15).contains(DockRadio.swell(column, at: moment)))
+            }
+        }
     }
 
-    @Test func theNodDeepensAndComesToRest() {
+    @Test func theBreathDeepensAndComesToRest() {
         var speed = 0.0
         for (goal, frames) in [(1.0, 12), (0, 25)] {
             for _ in 0...frames { speed = DockIcon.eased(speed, towards: goal) }

@@ -42,25 +42,27 @@ struct SettingsTests {
                                                           "downloads", "allPlaylists", "playlists"])
     }
 
-    /// System follows the Mac's accent, except Multicolor, where Fonola uses its own cocoa.
-    @Test func multicolorMeansCocoa() {
-        #expect(AccentChoice.system.tint(macIsMulticolor: true) == AccentChoice.cocoa.color)
+    /// System follows the Mac's accent, except Multicolor, where Fonola uses its own blue.
+    @Test func multicolorMeansFonolasOwn() {
+        #expect(AccentChoice.system.tint(macIsMulticolor: true) == AccentChoice.fonola.color)
         #expect(AccentChoice.system.tint(macIsMulticolor: false) == nil)
         #expect(AccentChoice.blue.tint(macIsMulticolor: true) == .blue)
     }
 
-    /// Words on Fonola's own accent aren't white, also when that's what following the Mac comes to, and can be read.
-    @MainActor @Test func wordsOnCocoaAndCream() {
+    /// Words on Fonola's own accent can be read: near black on its blue in the dark, also when that's what following the Mac comes to.
+    @MainActor @Test func wordsOnTheAccent() {
         for choice in AccentChoice.allCases {
             for scheme in [ColorScheme.light, .dark] {
-                #expect((choice.words(in: scheme, macIsMulticolor: false) == .white) == (choice != .cocoa))
-                #expect((choice.words(in: scheme, macIsMulticolor: true) == .white) == ![.cocoa, .system].contains(choice))
+                let isLight = scheme == .light
+                #expect((choice.words(in: scheme, macIsMulticolor: false) == .white) == (isLight || choice != .fonola))
+                #expect((choice.words(in: scheme, macIsMulticolor: true) == .white)
+                        == (isLight || ![.fonola, .system].contains(choice)))
             }
         }
         for (scheme, look) in [(ColorScheme.light, NSAppearance.Name.aqua), (.dark, .darkAqua)] {
             var rgb: [AccentChoice.RGB] = []
             NSAppearance(named: look)?.performAsCurrentDrawingAppearance {
-                let words = NSColor(AccentChoice.cocoa.words(in: scheme, macIsMulticolor: false))
+                let words = NSColor(AccentChoice.fonola.words(in: scheme, macIsMulticolor: false))
                 rgb = [words, AccentChoice.own].compactMap { $0.usingColorSpace(.sRGB) }
                     .map { .init(r: $0.redComponent, g: $0.greenComponent, b: $0.blueComponent) }
             }
@@ -69,7 +71,7 @@ struct SettingsTests {
     }
 
     /// A color picked before 1.1 was saved as "violet": it's Fonola's own still.
-    @Test func violetIsNowCocoa() { #expect(AccentChoice(rawValue: "violet") == .cocoa) }
+    @Test func violetIsNowFonolasOwn() { #expect(AccentChoice(rawValue: "violet") == .fonola) }
 
     @Test func notificationSubtitle() {
         var song = QueueItem(videoID: "x", title: "Song", artist: "Artist", album: "Album")
