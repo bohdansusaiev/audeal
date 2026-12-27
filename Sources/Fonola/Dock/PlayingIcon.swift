@@ -15,7 +15,7 @@ enum PlayingIcon: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: LocalizedStringResource {
         switch self {
-        case .moving: "Turning record"
+        case .moving: "Nodding capybara"
         case .still: "No change"
         }
     }
@@ -23,14 +23,16 @@ enum PlayingIcon: String, CaseIterable, Identifiable {
     /// The icon as it is.
     @MainActor
     static func picture(isDark: Bool, size: Double) -> NSImage? {
-        art(isDark: isDark).flatMap { DockRecord.frame(0, light: 0, art: $0, size: size) }
+        art(isDark: isDark).flatMap { DockNod.frame(0, depth: 0, art: $0, size: size) }
             .map { NSImage(cgImage: $0, size: NSSize(width: size, height: size)) }
     }
 
     /// What the moving icon is made of. From the app bundle, where package.sh puts it: nil unbundled (`swift run`).
-    static func art(isDark: Bool) -> DockRecord.Art? {
-        Bundle.main.image(forResource: isDark ? "DockIcon-dark" : "DockIcon-light")
-            .map { DockRecord.Art(icon: $0, isDark: isDark) }
+    static func art(isDark: Bool) -> DockNod.Art? {
+        let name = isDark ? "DockIcon-dark" : "DockIcon-light"
+        guard let icon = Bundle.main.image(forResource: name),
+              let head = Bundle.main.image(forResource: name + "-head") else { return nil }
+        return DockNod.Art(icon: icon, head: head)
     }
 
     /// Whether the Dock shows dark icons: System Settings › Appearance › Icon & widget style, which macOS 15 hasn't

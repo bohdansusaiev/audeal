@@ -5,7 +5,7 @@ import WidgetShared
 
 /// The Dock icon while a song plays: the still one unless the moving one is picked.
 struct DockIconTests {
-    @Test func theRecordTurnsOnlyWhenPicked() {
+    @Test func theCapybaraNodsOnlyWhenPicked() {
         let defaults = MemoryDefaults()
         #expect(PlayingIcon.chosen(in: defaults) == .still)
         for icon in PlayingIcon.allCases {
@@ -14,14 +14,6 @@ struct DockIconTests {
         }
         defaults.set("playBadge", forKey: PlayingIcon.key)   // an option until 0.1.1
         #expect(PlayingIcon.chosen(in: defaults) == .still)
-    }
-
-    /// The light is drawn in the record alone, which leaves the arm its gap all the way along.
-    @Test func theRecordStaysClearOfTheArm() {
-        let record = RecordPlayer.cutRecord()
-        #expect(!record.cgPath.intersects(RecordPlayer.arm(wider: 39).cgPath))
-        #expect(record.cgPath.intersects(RecordPlayer.arm(wider: 41).cgPath))
-        #expect(CGRect(x: 155, y: 155, width: 714, height: 714).contains(record.boundingRect))
     }
 
     /// Off the record, the arm takes nothing out of it, nor does the dot for an update: a full circle, the same
@@ -70,14 +62,15 @@ struct DockIconTests {
         }
     }
 
-    @Test func theLoopEndsWhereItStarts() {
-        for angle in stride(from: 0.0, to: 180, by: 7) {
-            #expect(abs(DockRecord.glow(at: angle) - DockRecord.glow(at: angle + 180)) < 0.001)
-        }
-        #expect(DockRecord.glow(at: 0) == 1 && DockRecord.glow(at: 90) == 0)
+    /// It starts from the icon's own place, where the still icon takes over, and only ever goes down from there.
+    @Test func theNodEndsWhereItStarts() {
+        #expect(DockNod.degrees(at: 0) == 0 && abs(DockNod.degrees(at: 1)) < 0.001)
+        for moment in stride(from: 0.0, through: 1, by: 0.02) { #expect(DockNod.degrees(at: moment) >= 0) }
+        let step = 1 / Double(DockNod.frameCount)
+        #expect(DockNod.degrees(at: 1 - step) < 0.1)
     }
 
-    @Test func theRecordPicksUpSpeedAndSlowsToAStop() {
+    @Test func theNodDeepensAndComesToRest() {
         var speed = 0.0
         for (goal, frames) in [(1.0, 12), (0, 25)] {
             for _ in 0...frames { speed = DockIcon.eased(speed, towards: goal) }

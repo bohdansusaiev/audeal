@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// The app icon's drawing, a record and its arm, on the icon's 1024-point grid (Assets/AppIcon/AppIcon.icon has the
-/// same), and the small one drawn from it for the menu bar and the widgets.
+/// Fonola's mark, a record and its arm, drawn on a 1024-point grid, and the small one made from it for the menu bar and
+/// the widgets. At that size it's clearer than the icon's capybara.
 public enum RecordPlayer {
-    public static let center = CGPoint(x: 512, y: 512)
-    /// How far across the record is, and the hole in its middle.
-    public static let record = 712.0, hole = 248.0
+    private static let center = CGPoint(x: 512, y: 512)
+    /// How far across the record is.
+    private static let record = 712.0
 
     /// The top of the arm, which it turns about.
     private static let pivot = CGPoint(x: 916, y: 146)
     private static let needle = CGPoint(x: 756, y: 672)
 
-    /// The arm with its needle head, `wider` than the icon's own by so much on each side.
+    /// The arm with its needle head, `wider` than its own by so much on each side.
     public static func arm(wider: Double = 0, degrees: Double = 0) -> Path {
         let line = armLine.strokedPath(StrokeStyle(lineWidth: 65 + 2 * wider, lineCap: .round))
         // Its back stays in the arm, however wide.
@@ -19,11 +19,6 @@ public enum RecordPlayer {
         let head = Path(roundedRect: side, cornerRadius: 28.5 + wider, style: .circular).applying(
             CGAffineTransform(translationX: needle.x, y: needle.y).rotated(by: atan2(126, -150)))
         return line.union(head).applying(turn(degrees))
-    }
-
-    /// The icon's record without its hole, cut away 40 points around the arm.
-    public static func cutRecord() -> Path {
-        circle(record, about: center).subtracting(circle(hole, about: center)).subtracting(cut(gap: 40))
     }
 
     /// What the arm takes out of the record: itself, a gap around it, and everything on its far side.

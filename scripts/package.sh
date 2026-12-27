@@ -69,8 +69,8 @@ if xcrun --find actool >/dev/null 2>&1; then
 else
     echo "▸ No layered icon (that needs Xcode)." >&2
 fi
-# The icon as a picture, light and dark, for the Dock's turning record (DockRecord.swift).
-for look in light dark; do
+# The icon as a picture, light and dark, the head apart from the rest, for the Dock's nod (DockNod.swift).
+for look in light light-head dark dark-head; do
     cp "$ICONS/dock-$look.png" "$APP/Contents/Resources/DockIcon-$look.png"
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"

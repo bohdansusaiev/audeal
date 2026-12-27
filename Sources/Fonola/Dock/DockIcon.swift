@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// The Dock icon while a song plays, as picked in Settings › Appearance (`PlayingIcon`): nothing changes, or
-/// its record turns. Nothing moves with Reduce Motion or Low Power Mode on, or while the display sleeps.
-/// The record picks up speed, and slows to a stop when paused, where the app's own icon takes over.
+/// its capybara nods. Nothing moves with Reduce Motion or Low Power Mode on, or while the display sleeps.
+/// The nods get deeper as it starts, and shallower to a stop when paused, where the app's own icon takes over.
 @MainActor
 enum DockIcon {
     private static var isShowing = false
@@ -27,21 +27,21 @@ enum DockIcon {
         NSApp.dockTile.display()
     }
 
-    /// Turns the record until the player has paused and it has slowed to a stop. While it may not turn, it looks once a
+    /// Nods until the player has paused and the head has come to rest. While it may not nod, it looks once a
     /// second for a new pick, or for leave to. The Dock only shows pictures it's handed, so every frame costs it work:
-    /// see `DockRecord.frameCount`.
+    /// see `DockNod.frameCount`.
     private static func show(while player: Player) async {
         defer { isShowing = false }
         let tile = NSImageView()
         tile.imageScaling = .scaleProportionallyUpOrDown
-        let frameTime = Duration.seconds(DockRecord.loopTime / Double(DockRecord.frameCount))
+        let frameTime = Duration.seconds(DockNod.loopTime / Double(DockNod.frameCount))
         var last = ContinuousClock.now
         var loop: Loop?
         var speed = 0.0, moment = 0.0
         while player.isPlaying || speed > 0 {
             let now = ContinuousClock.now
-            let turns = player.isPlaying && mayMove && PlayingIcon.chosen() == .moving
-            speed = eased(speed, towards: turns ? 1 : 0)
+            let nods = player.isPlaying && mayMove && PlayingIcon.chosen() == .moving
+            speed = eased(speed, towards: nods ? 1 : 0)
             guard speed > 0 else {
                 loop = nil   // its frames are 10 MB
                 showOwnIcon()
@@ -51,11 +51,11 @@ enum DockIcon {
             }
             let isDark = PlayingIcon.isDark()
             if loop?.isDark != isDark { loop = Loop(isDark: isDark) }
-            // By the clock, so that after a late frame the record is where it would have been.
-            moment = (moment + (now - last) / frameTime * smooth(speed) / Double(DockRecord.frameCount))
+            // By the clock, so that after a late frame the head is where it would have been.
+            moment = (moment + (now - last) / frameTime * smooth(speed) / Double(DockNod.frameCount))
                 .truncatingRemainder(dividingBy: 1)
             last = now
-            if let next = loop?.picture(moment, light: smooth(speed)) {
+            if let next = loop?.picture(moment, depth: smooth(speed)) {
                 NSApp.dockTile.contentView = tile
                 tile.image = next
                 NSApp.dockTile.display()
@@ -80,7 +80,7 @@ enum DockIcon {
     /// The frames for one look of the Dock, drawn once. Easing in and out, they're drawn as they're needed.
     private struct Loop {
         let isDark: Bool
-        private let art: DockRecord.Art
+        private let art: DockNod.Art
         private let frames: [NSImage]
         private static let size = 128.0
 
@@ -89,14 +89,14 @@ enum DockIcon {
             guard let art = PlayingIcon.art(isDark: isDark) else { return nil }
             self.isDark = isDark
             self.art = art
-            frames = DockRecord.loop(art, size: Self.size).map(Self.image)
+            frames = DockNod.loop(art, size: Self.size).map(Self.image)
             guard !frames.isEmpty else { return nil }
         }
 
         @MainActor
-        func picture(_ moment: Double, light: Double) -> NSImage? {
-            guard light < 1 else { return frames[Int(moment * Double(frames.count)) % frames.count] }
-            return DockRecord.frame(moment, light: light, art: art, size: Self.size).map(Self.image)
+        func picture(_ moment: Double, depth: Double) -> NSImage? {
+            guard depth < 1 else { return frames[Int(moment * Double(frames.count)) % frames.count] }
+            return DockNod.frame(moment, depth: depth, art: art, size: Self.size).map(Self.image)
         }
 
         private static func image(_ picture: CGImage) -> NSImage {

@@ -74,7 +74,7 @@ struct AppearancePane: View {
                     }
                 } label: {
                     Text("Dock icon while a song plays")
-                    Text("The record stops in Low Power Mode, or if your Mac is set to reduce motion.")
+                    Text("The capybara rests in Low Power Mode, or if your Mac is set to reduce motion.")
                 }
             }
         }
