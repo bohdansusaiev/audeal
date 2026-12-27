@@ -29,15 +29,12 @@ window, the music plays on and Audeal stops drawing it.
 
 ## Get Audeal
 
-Audeal used to be called **Fonola**, and the version you can download today, 1.0, still has that name and the old icon.
-The next one will be Audeal.
-
 You need a Mac with **macOS 15 or later**. The glass look needs macOS 26.
 
 **With [Homebrew](https://brew.sh)**, in Terminal:
 
 ```sh
-brew install --cask bohdansusaiev/tap/fonola
+brew install --cask bohdansusaiev/tap/audeal
 ```
 
 **Or download it** from the [latest release](https://github.com/bohdansusaiev/audeal/releases/latest): `apple-silicon`

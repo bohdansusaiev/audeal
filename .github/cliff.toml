@@ -49,6 +49,10 @@ commit_parsers = [
   { message = "^feat: Search's field is as wide as the page", skip = true },
   { message = "^fix: The search field ends at Up Next", skip = true },
   { message = "^fix: Fonola quits with", skip = true },
+  # Steps on the way to 1.1's icon and colours; the lines that stay say what shipped.
+  { message = "^feat: Cocoa and cream", skip = true },
+  { message = "^fix: Empty pages show their symbols again", skip = true },
+  { message = "^feat: A new icon, a smiling capybara", skip = true },
   { message = "^feat", group = "<!-- 0 -->Features" },
   { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
   { message = "^perf", group = "<!-- 2 -->Performance" },
