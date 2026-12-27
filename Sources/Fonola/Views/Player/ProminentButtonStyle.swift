@@ -12,16 +12,15 @@ struct ProminentButtonStyle: PrimitiveButtonStyle {
 private struct ProminentButton: View {
     let configuration: PrimitiveButtonStyleConfiguration
     @AppStorage("accent") private var accent = AccentChoice.standard
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         // Disabled, or in a window that isn't in use, macOS greys it, and its own words go with that.
-        let isLight = accent.isLight(in: colorScheme, macIsMulticolor: MacAccent.shared.isMulticolor)
+        let isOwn = accent.isOwn(macIsMulticolor: MacAccent.shared.isMulticolor)
             && appearsActive && isEnabled
         Button(role: configuration.role, action: configuration.trigger) {
-            if isLight { configuration.label.foregroundStyle(OnAccent()) } else { configuration.label }
+            if isOwn { configuration.label.foregroundStyle(OnAccent()) } else { configuration.label }
         }
         .buttonStyle(.borderedProminent)
         .pointingHand()

@@ -124,7 +124,7 @@ struct TourGlass: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius), dark = colorScheme == .dark
         content
             .background {
-                shape.fill(dark ? Color(red: 0.16, green: 0.14, blue: 0.24).opacity(0.6) : .white.opacity(0.6))
+                shape.fill(dark ? Color(red: 0.17, green: 0.16, blue: 0.16).opacity(0.6) : .white.opacity(0.6))
                     .shadow(color: .black.opacity(dark ? 0.35 : 0.14), radius: 14, y: 9)
             }
             .overlay {
@@ -135,7 +135,7 @@ struct TourGlass: ViewModifier {
     }
 }
 
-/// The colours that drift behind the pages: violet, and the warm one of the icon's.
+/// The colours that drift behind the pages: caramel and coral.
 struct TourGlow: View {
     @Environment(\.tourMoves) private var moves
     @Environment(\.colorScheme) private var colorScheme
@@ -144,7 +144,7 @@ struct TourGlow: View {
     var body: some View {
         let dark = colorScheme == .dark
         ZStack(alignment: .topLeading) {
-            blob(.tint.opacity(dark ? 0.62 : 0.5), size: CGSize(width: 480, height: 390))
+            blob(AccentChoice.caramel.color.opacity(dark ? 0.5 : 0.42), size: CGSize(width: 480, height: 390))
                 .offset(x: drifts ? 46 : 0, y: drifts ? -64 : -90)
             blob(dark ? Color(red: 0.84, green: 0.35, blue: 0.47).opacity(0.36)
                       : Color(red: 1, green: 0.59, blue: 0.43).opacity(0.42),

@@ -94,15 +94,11 @@ struct CollectionView: View {
 
     /// The account's own playlist with nothing in it yet.
     private var noSongs: some View {
-        ContentUnavailableView {
-            Label("No songs yet", systemImage: "music.note.list")
-        } description: {
-            Text("""
-                Search below, add a suggestion, or drag songs here from anywhere in Fonola. \
-                ⇧⌘S saves the song that’s playing.
-                """)
-        }
-        .padding(.vertical, -12)
+        NothingHere("No songs yet", detail: """
+            Search below, add a suggestion, or drag songs here from anywhere in Fonola. \
+            ⇧⌘S saves the song that’s playing.
+            """)
+        .padding(.bottom, -12)
         .background(.tint.opacity(dropTarget == nil ? 0 : 0.12), in: .rect(cornerRadius: Corner.large))
         .onDrop(of: [SongDrag.type], delegate: PlaylistSongDrop(playlist: songs.card, target: $dropTarget) {
             songs.add($0, before: nil)

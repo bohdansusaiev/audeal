@@ -50,7 +50,7 @@ struct AllSongsView: View {
             } else if !hasSnapshot && loading {
                 ProgressView()
             } else if tracks.isEmpty {
-                ContentUnavailableView("No songs in your library yet", systemImage: "music.note")
+                NothingHere("No songs in your library yet")
             }
         }
         .navigationTitle("Songs")

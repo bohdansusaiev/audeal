@@ -19,7 +19,7 @@ struct StatusHeader: View {
             Text(isPlaying ? "Now Playing" : "Paused")
         }
         .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(isPlaying ? Color.ownViolet : .white.opacity(0.6))
+        .foregroundStyle(isPlaying ? Color.ownCream : .white.opacity(0.6))
         .widgetAccentable()
     }
 }
@@ -126,7 +126,7 @@ struct LikeButton: View {
             Label("Like", systemImage: isLiked ? "hand.thumbsup.fill" : "hand.thumbsup")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 16))
-                .foregroundStyle(isLiked ? Color.ownViolet : .white)
+                .foregroundStyle(isLiked ? Color.ownCream : .white)
                 .frame(width: 28, height: 28)
                 .contentShape(.rect)
         }
@@ -230,8 +230,8 @@ struct OpenLabel: View {
 }
 
 extension Color {
-    /// Fonola's violet as it is on dark, a little lighter: a widget's ground is always dark.
-    static let ownViolet = Color(red: 0.765, green: 0.71, blue: 1)
+    /// Fonola's cream, its accent on dark: a widget's ground is always dark.
+    static let ownCream = Color(red: 0.941, green: 0.863, blue: 0.714)
 }
 
 /// "3:41", "1:06:40": a song's length, as the app writes it.

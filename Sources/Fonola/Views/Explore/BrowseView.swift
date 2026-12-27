@@ -43,7 +43,7 @@ struct BrowseView: View {
             } else if page == nil {
                 ProgressView()
             } else if page?.shelves.isEmpty == true {
-                ContentUnavailableView("Nothing here yet", systemImage: "music.note")
+                NothingHere("Nothing here yet")
             }
         }
         .task(id: [browseID, params]) { await load() }

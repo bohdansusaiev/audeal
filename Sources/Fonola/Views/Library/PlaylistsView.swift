@@ -79,11 +79,8 @@ struct PlaylistsView: View {
             if account.isLoadingLibrary || account.isRefreshingPlaylists {
                 ProgressView()
             } else {
-                ContentUnavailableView {
-                    Label("No playlists yet", systemImage: "music.note.list")
-                } description: {
-                    Text("Made one on your phone or the web? Refresh to see it here.")
-                } actions: {
+                NothingHere("No playlists yet",
+                            detail: "Made one on your phone or the web? Refresh to see it here.") {
                     Button("New Playlist", action: makePlaylist)
                     Button("Refresh Playlists") { Task { await account.refreshPlaylists() } }
                 }

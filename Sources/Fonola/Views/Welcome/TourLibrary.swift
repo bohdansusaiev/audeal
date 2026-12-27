@@ -146,8 +146,8 @@ struct TourLibrary: View {
                 .frame(width: 24, height: 24)
                 .background {
                     Circle().fill(.fill.secondary)
-                    Circle().fill(LinearGradient(colors: [Color(red: 0.45, green: 0.35, blue: 0.93),
-                                                          Color(red: 1, green: 0.62, blue: 0.48)],
+                    Circle().fill(LinearGradient(colors: [Color(red: 0.77, green: 0.54, blue: 0.31),
+                                                          Color(red: 0.48, green: 0.29, blue: 0.17)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
                         .opacity(isSignedIn ? 1 : 0)
                 }

@@ -13,11 +13,11 @@ struct AccentSwatches: View {
                             colors: [.red, .orange, .yellow, .green, .blue, .purple, .red], center: .center)))
                         .frame(width: 16, height: 16)
                         .overlay {
-                            if selection == choice { Circle().fill(.white).frame(width: 6, height: 6) }
+                            if selection == choice { Circle().fill(OnAccent()).frame(width: 6, height: 6) }
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(choice.rawValue.capitalized)
+                .accessibilityLabel(choice.name)
                 .accessibilityAddTraits(selection == choice ? .isSelected : [])
             }
         }

@@ -8,7 +8,7 @@ struct NewPlaylistCard: View {
         Button(action: make) {
             VStack(alignment: .leading, spacing: 5) {
                 RoundedRectangle(cornerRadius: Corner.card)
-                    .fill(.tint.opacity(0.16))
+                    .fill(PlayingRow())
                     .aspectRatio(1, contentMode: .fit)
                     .overlay { Image(systemName: "plus").font(.system(size: 32)).foregroundStyle(.tint) }
                 Text("New Playlist").fontWeight(.semibold).lineLimit(1)

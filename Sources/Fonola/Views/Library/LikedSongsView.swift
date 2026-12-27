@@ -36,7 +36,7 @@ struct LikedSongsView: View {
             } else if account.liked == nil {
                 ProgressView()
             } else if tracks.isEmpty {
-                ContentUnavailableView("No liked songs yet", systemImage: "hand.thumbsup")
+                NothingHere("No liked songs yet")
             }
         }
         .navigationTitle("Liked Songs")

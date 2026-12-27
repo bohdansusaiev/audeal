@@ -201,7 +201,7 @@ enum AvatarImages {
     }
 }
 
-/// An account's picture in a circle; its initial on a purple gradient until the picture loads.
+/// An account's picture in a circle; its initial on a cocoa gradient until the picture loads.
 struct Avatar: View {
     let name: String?
     let photo: URL?
@@ -219,13 +219,13 @@ struct Avatar: View {
     }
 }
 
-/// An account's initial on the purple gradient: its picture until that loads.
+/// An account's initial on the cocoa gradient: its picture until that loads.
 struct AvatarInitial: View {
     let name: String
     let size: CGFloat
 
     var body: some View {
-        LinearGradient(colors: [Color(red: 0.37, green: 0.36, blue: 0.9), Color(red: 0.75, green: 0.35, blue: 0.95)],
+        LinearGradient(colors: [Color(red: 0.77, green: 0.54, blue: 0.31), Color(red: 0.48, green: 0.29, blue: 0.17)],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay {
                 Text(name.first.map(String.init) ?? "")
