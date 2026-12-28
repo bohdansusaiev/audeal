@@ -21,13 +21,6 @@ struct ArtworkRGB: Sendable, Equatable {
         return (l1 + 0.05) / (l2 + 0.05)
     }
 
-    /// Adjusts brightness so the color meets `minContrast` against a light or dark surface.
-    func accessible(for scheme: ColorScheme, increasedContrast: Bool = false) -> ArtworkRGB {
-        let minContrast = increasedContrast ? 4.5 : 3.5
-        let surfaceLuminance = scheme == .light ? 1.0 : 0.10
-        return limited(toward: scheme == .light ? 0 : 1) { $0.contrastRatio(against: surfaceLuminance) >= minContrast }
-    }
-
     /// The least blend toward black (0) or white (1) that passes, found by halving; the hue stays.
     func limited(toward target: Double, until passes: (ArtworkRGB) -> Bool) -> ArtworkRGB {
         if passes(self) { return self }
@@ -63,16 +56,6 @@ struct ArtworkRGB: Sendable, Equatable {
 /// Extracts a dominant vibrant color from a `CGImage` by downsampling to 16×16 and bucketing
 /// pixels by hue, weighted by saturation so vivid artwork accents beat neutral backgrounds.
 enum ArtworkColor {
-    /// Fallback when a cover hasn't loaded or has no image.
-    static func fallback(for scheme: ColorScheme, increasedContrast: Bool = false) -> Color {
-        if scheme == .light {
-            return .black.opacity(increasedContrast ? 0.85 : 0.68)
-        }
-        return .white.opacity(increasedContrast ? 0.98 : 0.92)
-    }
-
-    static func dominant(in image: CGImage) -> ArtworkRGB? { main(in: image).first }
-
     /// The color a cover has most of, and the next one if there's enough of it to see.
     static func main(in image: CGImage) -> [ArtworkRGB] {
         let size = 16

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" alt="Audeal's icon: a small radio with a blue dial">
+<img src="docs/images/icon.png" width="128" alt="Audeal's icon: a red music player wheel">
 
 # Audeal
 
@@ -14,7 +14,7 @@ A fast, reliable music player written in Swift that works without a browser.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark-album.png">
-  <img src="docs/images/light-album.png" width="900" alt="Audeal's window: the sidebar, a soundtrack album, and Up Next on the right with the playing song in blue">
+  <img src="docs/images/light-album.png" width="900" alt="Audeal's window: the sidebar, a soundtrack album, and Up Next on the right">
 </picture>
 
 </div>
@@ -76,7 +76,7 @@ The app ends up in `dist`.
 | Synced lyrics | Back and Forward with a two-finger swipe | Media keys, Control Center and AirPlay |
 | Up Next, Autoplay and radio | Make and edit playlists | Desktop widgets |
 | Podcasts that go on where you stopped, at their own speed | Follow podcasts and see new episodes | 15 seconds back and 30 on, in every player |
-| Downloads for offline listening | Comments and related songs | A Dock icon that can move with the music |
+| Downloads for offline listening | Comments and related songs | Six accent colors, or your Mac's |
 | A sleep timer | Light and dark, with the player at the bottom or the side | Runs in macOS's sandbox |
 
 <table>
@@ -128,5 +128,7 @@ No. YouTube and Google have nothing to do with it.
 ## Credits
 
 Audeal is based on [ytms](https://github.com/kasvith/ytms) by Kasun Vithanage, and began as a fork of it. Thank you, Kasun!
+
+The buttons in the app's icon are from Google's [Material Symbols](https://github.com/google/material-design-icons) ([Apache License 2.0](Assets/AppIcon/LICENSE-material-symbols.txt)), made a little bolder.
 
 Released under the [MIT License](LICENSE). YouTube Music is a trademark of Google LLC.

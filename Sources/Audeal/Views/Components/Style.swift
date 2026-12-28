@@ -1,11 +1,15 @@
 import SwiftUI
 
 extension Color {
-    /// The main window's ground, under the album-colour wash: near black in dark, a soft grey in light.
+    /// The icon's red. Only for how far a song has played, Liked Songs' cover and switches: anywhere else it would
+    /// stand out from the covers, or read as a warning.
+    static let audealRed = Color(red: 1, green: 0, blue: 0.2)
+
+    /// The main window's ground, under the album-colour wash: near black in dark, white in light.
     static let canvas = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.059, green: 0.059, blue: 0.075, alpha: 1)
-            : NSColor(srgbRed: 0.953, green: 0.953, blue: 0.965, alpha: 1)
+            ? NSColor(srgbRed: 0.012, green: 0.012, blue: 0.012, alpha: 1)
+            : NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
     })
 }
 

@@ -144,10 +144,9 @@ struct TourGlow: View {
     var body: some View {
         let dark = colorScheme == .dark
         ZStack(alignment: .topLeading) {
-            blob(AccentChoice.wash.color.opacity(dark ? 0.5 : 0.42), size: CGSize(width: 480, height: 390))
+            blob(Color.primary.opacity(0.12), size: CGSize(width: 480, height: 390))
                 .offset(x: drifts ? 46 : 0, y: drifts ? -64 : -90)
-            blob(dark ? Color(red: 0.84, green: 0.35, blue: 0.47).opacity(0.36)
-                      : Color(red: 1, green: 0.59, blue: 0.43).opacity(0.42),
+            blob(Color.audealRed.opacity(dark ? 0.26 : 0.16),
                  size: CGSize(width: 430, height: 360))
                 .offset(x: drifts ? 230 : 280, y: drifts ? 46 : 20)
         }
@@ -175,24 +174,12 @@ struct TourGlow: View {
     }
 }
 
-/// The icon, its speaker breathing as it does in the Dock.
+/// The app's icon.
 struct TourIcon: View {
     let size: Double
-    @Environment(\.tourMoves) private var moves
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var start = Date.now
 
     var body: some View {
-        if let art = PlayingIcon.art(isDark: colorScheme == .dark) {
-            TimelineView(.animation(paused: !moves)) { time in
-                let passed = max(0, time.date.timeIntervalSince(start))
-                DockRadio(moment: passed / DockRadio.loopTime, depth: moves ? min(1, passed) : 0,
-                           art: art, size: size)
-            }
-            .onChange(of: moves) { start = .now }
-        } else {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
-        }
+        Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
     }
 }
 

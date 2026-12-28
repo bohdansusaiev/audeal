@@ -9,7 +9,6 @@ struct AppearancePane: View {
     @AppStorage("livingArtwork") private var livingArtwork = true
     /// Off once, by hand: only then is the switch still here. Reduce Transparency does the same for every app.
     @State private var offersGlass = !(UserDefaults.standard.object(forKey: "liquidGlass") as? Bool ?? true)
-    @AppStorage(PlayingIcon.key) private var playingIcon = PlayingIcon.still
 
     var body: some View {
         Form {
@@ -59,22 +58,6 @@ struct AppearancePane: View {
                 Toggle(isOn: $livingArtwork) {
                     Text("Moving background in Now Playing")
                     Text("The colors of the album cover move slowly behind the song.")
-                }
-                LabeledContent {
-                    HStack(spacing: 14) {
-                        ForEach(PlayingIcon.allCases) { option in
-                            PlayingIconTile(icon: option, isSelected: playingIcon == option) { playingIcon = option }
-                        }
-                    }
-                    .accessibilityRepresentation {
-                        Picker("Dock icon while a song plays", selection: $playingIcon) {
-                            ForEach(PlayingIcon.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.radioGroup)
-                    }
-                } label: {
-                    Text("Dock icon while a song plays")
-                    Text("The speaker rests in Low Power Mode, or if your Mac is set to reduce motion.")
                 }
             }
         }

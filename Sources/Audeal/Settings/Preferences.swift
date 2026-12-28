@@ -56,7 +56,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// Accent: Audeal's own blue by default; the Mac's, or a system color.
+/// Accent: Audeal's own black and white by default; the Mac's, or a system color.
 enum AccentChoice: String, CaseIterable, Identifiable {
     case system
     case audeal = "violet"   // saved under the name of the color it was until 1.0
@@ -78,13 +78,13 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 
     /// Its name in Settings, for VoiceOver.
-    var name: String { self == .audeal ? "Audeal blue" : rawValue.capitalized }
+    var name: String { self == .audeal ? "Black and white" : rawValue.capitalized }
 
-    /// The icon's blue, a lighter one in the dark.
-    static let own = NSColor(name: "audealBlue") { appearance in
+    /// Near black, and near white in the dark: the covers bring the color, and `Color.audealRed` the icon's.
+    static let own = NSColor(name: "audealInk") { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 115 / 255, green: 177 / 255, blue: 246 / 255, alpha: 1)
-            : NSColor(srgbRed: 37 / 255, green: 99 / 255, blue: 187 / 255, alpha: 1)
+            ? NSColor(srgbRed: 0.945, green: 0.945, blue: 0.945, alpha: 1)
+            : NSColor(srgbRed: 0.059, green: 0.059, blue: 0.059, alpha: 1)
     }
 
     /// What Audeal tints with: the choice's color, or nil to follow the Mac's accent. With Multicolor
@@ -171,27 +171,23 @@ enum AccentChoice: String, CaseIterable, Identifiable {
         self == .audeal || self == .system && macIsMulticolor()
     }
 
-    /// Words and symbols on the accent: near black on the lighter blue; white on the others.
+    /// Words and symbols on the accent: near black on Audeal's own in the dark; white on the others.
     func words(in scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Color {
         guard isOwn(macIsMulticolor: macIsMulticolor()) else { return .white }
-        return scheme == .dark ? Color(red: 6 / 255, green: 26 / 255, blue: 51 / 255) : .white
+        return scheme == .dark ? Color(white: 0.012) : .white
     }
 
     /// How much of the accent is in the playing song's row (`playingRow`).
-    static func rowTint(for scheme: ColorScheme) -> Double { scheme == .dark ? 0.2 : 0.12 }
-
-    /// In place of the light one in that row: so thin, it would be only grey.
-    static let wash = RGB(r: 0.25, g: 0.56, b: 0.95)
-    func washesRow(in scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Bool {
-        scheme == .light && isOwn(macIsMulticolor: macIsMulticolor())
+    func rowTint(for scheme: ColorScheme, macIsMulticolor: @autoclosure () -> Bool) -> Double {
+        guard isOwn(macIsMulticolor: macIsMulticolor()) else { return scheme == .dark ? 0.2 : 0.12 }
+        return scheme == .dark ? 0.13 : 0.07
     }
 
     /// What that makes of the page behind it.
     @MainActor func playingSurface(for scheme: ColorScheme) -> RGB {
-        let page = scheme == .dark ? RGB(r: 0.11, g: 0.11, b: 0.125) : RGB(r: 0.953, g: 0.953, b: 0.965)
-        let accent = washesRow(in: scheme, macIsMulticolor: MacAccent.shared.isMulticolor) ? Self.wash
-            : resolvedRGB(for: scheme)
-        let part = Self.rowTint(for: scheme)
+        let page = scheme == .dark ? RGB(r: 0.06, g: 0.06, b: 0.06) : RGB(r: 1, g: 1, b: 1)
+        let accent = resolvedRGB(for: scheme)
+        let part = rowTint(for: scheme, macIsMulticolor: MacAccent.shared.isMulticolor)
         return RGB(r: page.r + (accent.r - page.r) * part, g: page.g + (accent.g - page.g) * part,
                    b: page.b + (accent.b - page.b) * part)
     }
@@ -240,13 +236,9 @@ struct OnAccent: ShapeStyle {
 
 /// The playing song's row, and New Playlist's card: a soft wash of the accent.
 struct PlayingRow: ShapeStyle {
-    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        let scheme = environment.colorScheme, part = AccentChoice.rowTint(for: scheme)
+    func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
         let accent = UserDefaults.standard.string(forKey: "accent").flatMap(AccentChoice.init) ?? .standard
-        guard accent.washesRow(in: scheme, macIsMulticolor: MacAccent.read()) else {
-            return AnyShapeStyle(.tint.opacity(part))
-        }
-        return AnyShapeStyle(AccentChoice.wash.color.opacity(part))
+        return .tint.opacity(accent.rowTint(for: environment.colorScheme, macIsMulticolor: MacAccent.read()))
     }
 }
 

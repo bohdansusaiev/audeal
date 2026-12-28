@@ -219,13 +219,13 @@ struct Avatar: View {
     }
 }
 
-/// An account's initial on the blue gradient: its picture until that loads.
+/// An account's initial on a grey gradient: its picture until that loads.
 struct AvatarInitial: View {
     let name: String
     let size: CGFloat
 
     var body: some View {
-        LinearGradient(colors: [Color(red: 0.44, green: 0.68, blue: 0.95), Color(red: 0.16, green: 0.42, blue: 0.78)],
+        LinearGradient(colors: [Color(white: 0.56), Color(white: 0.34)],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay {
                 Text(name.first.map(String.init) ?? "")

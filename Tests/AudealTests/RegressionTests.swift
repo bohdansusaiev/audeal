@@ -83,24 +83,7 @@ struct RegressionTests {
         #expect(ArtworkInfoTab.allCases == [.track, .album, .artist])
     }
 
-    // MARK: - Artwork Color & WCAG Contrast
-
-    @Test func artworkColorMeetsWCAGContrastInLightAndDark() {
-        let paleYellow = ArtworkRGB(red: 0.96, green: 0.95, blue: 0.72)
-        let darkNavy = ArtworkRGB(red: 0.05, green: 0.07, blue: 0.14)
-
-        let lightAdapted = paleYellow.accessible(for: .light)
-        #expect(lightAdapted.contrastRatio(against: 1.0) >= 3.5)
-
-        let lightIncreased = paleYellow.accessible(for: .light, increasedContrast: true)
-        #expect(lightIncreased.contrastRatio(against: 1.0) >= 4.5)
-
-        let darkAdapted = darkNavy.accessible(for: .dark)
-        #expect(darkAdapted.contrastRatio(against: 0.10) >= 3.5)
-
-        let darkIncreased = darkNavy.accessible(for: .dark, increasedContrast: true)
-        #expect(darkIncreased.contrastRatio(against: 0.10) >= 4.5)
-    }
+    // MARK: - Artwork Color
 
     @Test func artworkColorExtractsDominantChromaticColor() throws {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -115,7 +98,7 @@ struct RegressionTests {
         ctx.fill(CGRect(x: 4, y: 4, width: 8, height: 8))
 
         let image = try #require(ctx.makeImage())
-        let dominant = try #require(ArtworkColor.dominant(in: image))
+        let dominant = try #require(ArtworkColor.main(in: image).first)
         #expect(dominant.red > 0.7 && dominant.red > dominant.green && dominant.green > dominant.blue)
     }
 

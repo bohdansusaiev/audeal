@@ -106,7 +106,6 @@ struct AudealApp: App {
         _account = State(initialValue: account)
         _sleepTimer = State(initialValue: SleepTimer(player: player))
         SongNotifications.watch(player)
-        DockIcon.watch(player)
         NextCover.watch(player)
         DesktopWidgets.start(player: player, account: account)
         DownloadFolder.unlock()

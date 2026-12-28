@@ -120,7 +120,6 @@ struct SeekBar: View {
     var height: CGFloat?
     /// Live preview position (in seconds) during trackpad scrubbing.
     var previewPosition: Double?
-    var fillColor: Color?
     var trackColor: Color?
     @Environment(Player.self) private var player
 
@@ -130,7 +129,7 @@ struct SeekBar: View {
             let fraction = player.isLive ? 1 : player.duration > 0 ? min(1, max(0, pos / player.duration)) : 0
             ZStack(alignment: .leading) {
                 Capsule().fill(trackColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.quaternary))
-                Capsule().fill(fillColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
+                Capsule().fill(Color.audealRed)
                     .frame(width: geo.size.width * fraction)
             }
             .frame(height: thickness)

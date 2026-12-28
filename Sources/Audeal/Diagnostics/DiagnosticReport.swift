@@ -17,7 +17,7 @@ enum DiagnosticReport {
         "discordPresence", "reportHistory", "restrictedMode", "autoplay", "lyricsSource", "lyricsTextSize",
         "downloadLyrics", "keepPlaylistsDownloaded",
         "miniPlayerForm", "miniPlayerKeepsOnTop", "miniPlayerOnAllSpaces", "miniPlayerPanel", "nowPlayingShowsPanel",
-        "nowPlayingTab", "nowPlayingPanelWidth", PlayingIcon.key, titlesKey
+        "nowPlayingTab", "nowPlayingPanelWidth", titlesKey
     ]
 
     /// Everything but the log, read where it lives: the player, the account, AppKit.

@@ -56,7 +56,7 @@ cp "Packaging/Info.plist"   "$APP/Contents/Info.plist"
 # The icon (Assets/AppIcon). Assets.car has it in layers, for macOS 26 to draw light, dark, clear and
 # tinted; it takes Xcode's actool, without which macOS shows the plain one, AppIcon.icns, as macOS 15 always does.
 ICONS="Assets/AppIcon"
-cp "$ICONS/AppIcon.icns" "$APP/Contents/Resources/"
+cp "$ICONS/AppIcon.icns" "$ICONS/LICENSE-material-symbols.txt" "$APP/Contents/Resources/"
 /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP/Contents/Info.plist"
 if xcrun --find actool >/dev/null 2>&1; then
     COMPILED="$(mktemp -d)"
@@ -69,10 +69,6 @@ if xcrun --find actool >/dev/null 2>&1; then
 else
     echo "▸ No layered icon (that needs Xcode)." >&2
 fi
-# The icon as a picture, light and dark, without the speaker's holes, which the Dock draws (DockRadio.swift).
-for look in light dark; do
-    cp "$ICONS/dock-$look.png" "$APP/Contents/Resources/DockIcon-$look.png"
-done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # SwiftPM resource bundles (YTMKit's challenge solver JS, etc.) go in Contents/Resources, the signed

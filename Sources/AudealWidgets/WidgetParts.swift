@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 import WidgetShared
 
-/// "Now Playing" in red after three bars while it plays; "Paused" in grey.
+/// "Now Playing" in white after three bars while it plays; "Paused" in grey.
 struct StatusHeader: View {
     let isPlaying: Bool
 
@@ -19,7 +19,7 @@ struct StatusHeader: View {
             Text(isPlaying ? "Now Playing" : "Paused")
         }
         .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(isPlaying ? Color.ownBlue : .white.opacity(0.6))
+        .foregroundStyle(.white.opacity(isPlaying ? 1 : 0.6))
         .widgetAccentable()
     }
 }
@@ -52,7 +52,7 @@ struct PlaybackBar: View {
             VStack(alignment: .leading, spacing: 4) {
                 ProgressView(value: 1)
                     .progressViewStyle(.linear)
-                    .tint(.white)
+                    .tint(.audealRed)
                 LiveTag()
             }
         } else if snapshot.duration > 0 {
@@ -84,7 +84,7 @@ struct PlaybackBar: View {
                 .foregroundStyle(.white.opacity(0.65))
             }
             .progressViewStyle(.linear)
-            .tint(.white)
+            .tint(.audealRed)
         }
     }
 }
@@ -117,7 +117,7 @@ struct Transport: View {
     }
 }
 
-/// Like, a thumb that's filled and red once the song is liked.
+/// Like, a thumb that's filled once the song is liked.
 struct LikeButton: View {
     let isLiked: Bool
 
@@ -126,7 +126,7 @@ struct LikeButton: View {
             Label("Like", systemImage: isLiked ? "hand.thumbsup.fill" : "hand.thumbsup")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 16))
-                .foregroundStyle(isLiked ? Color.ownBlue : .white)
+                .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .contentShape(.rect)
         }
@@ -206,13 +206,11 @@ struct SquareCover: View {
     }
 }
 
-/// The menu bar's small record and arm, its middle in the middle.
+/// The menu bar's small wheel.
 struct AppMarkShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let mark = RecordPlayer.mark()
-        let box = mark.boundingRect
-        return mark.applying(CGAffineTransform(translationX: rect.midX, y: rect.midY)
-            .scaledBy(x: rect.width / 18, y: rect.width / 18).translatedBy(x: -box.midX, y: -box.midY))
+        WheelMark.path.applying(CGAffineTransform(translationX: rect.midX, y: rect.midY)
+            .scaledBy(x: rect.width / 18, y: rect.width / 18).translatedBy(x: -9, y: -9))
     }
 }
 
@@ -230,8 +228,8 @@ struct OpenLabel: View {
 }
 
 extension Color {
-    /// Audeal's blue as it is on dark: a widget's ground is always dark.
-    static let ownBlue = Color(red: 0.451, green: 0.694, blue: 0.965)
+    /// The icon's red, as in the app: how far the song has played.
+    static let audealRed = Color(red: 1, green: 0, blue: 0.2)
 }
 
 /// "3:41", "1:06:40": a song's length, as the app writes it.

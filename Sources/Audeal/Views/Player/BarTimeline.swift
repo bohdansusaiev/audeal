@@ -69,13 +69,13 @@ struct ScrubLine: View {
             Rectangle()
                 .fill(QuietOnGlass().opacity(0.24))
                 .overlay(alignment: .leading) {
-                    Rectangle().fill(QuietOnGlass()).scaleEffect(x: fraction, anchor: .leading)
+                    Rectangle().fill(Color.audealRed).scaleEffect(x: fraction, anchor: .leading)
                 }
                 .frame(height: isThick ? 6 : 4)
                 .clipShape(.capsule)
                 .overlay(alignment: .leading) {
                     if isThick, !player.isLive {
-                        Circle().fill(.primary).frame(width: 10, height: 10)
+                        Circle().fill(Color.audealRed).frame(width: 10, height: 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .visualEffect { content, proxy in
                                 content.offset(x: (proxy.size.width - 10) * fraction)

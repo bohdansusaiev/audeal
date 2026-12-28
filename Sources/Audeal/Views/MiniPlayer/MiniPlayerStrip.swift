@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The mini player's strip, for a corner of the screen: the cover, the song, Play and Next, with a
-/// progress bar tinted from the cover artwork along the bottom. Hovering keeps Play and Next in
+/// progress bar along the bottom. Hovering keeps Play and Next in
 /// place and hints that swiping left reveals Save to Playlist, Like, Previous and ⋯.
 struct MiniPlayerStrip: View {
     var coverNamespace: Namespace.ID?
@@ -18,23 +18,19 @@ struct MiniPlayerStrip: View {
     @State private var revealed = false
     /// Save to Playlist is open: the + it hangs from stays.
     @State private var saving = false
-    /// Dominant color extracted from the current track's cover artwork.
-    @State private var artworkRGB: ArtworkRGB?
     @State private var scrubPreview: Double?
 
     private static let swipeThreshold: CGFloat = 28
 
     var body: some View {
         let showsMore = revealed || saving || voiceOver || switchControl
-        let fill = artworkRGB?.accessible(for: colorScheme, increasedContrast: contrast == .increased).color
 
         VStack(spacing: 0) {
             controlsRow(showsMore: showsMore)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
                 .gesture(revealSwipeGesture)
-            SeekBar(thickness: 3, height: 12, previewPosition: scrubPreview,
-                    fillColor: fill, trackColor: trackColor)
+            SeekBar(thickness: 3, height: 12, previewPosition: scrubPreview, trackColor: trackColor)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 3)
         }
@@ -60,9 +56,6 @@ struct MiniPlayerStrip: View {
             if !isHovering && !saving {
                 setRevealed(false)
             }
-        }
-        .task(id: player.current?.artworkURL) {
-            await loadArtworkColor()
         }
     }
 
@@ -161,21 +154,5 @@ struct MiniPlayerStrip: View {
         return colorScheme == .light
             ? .black.opacity(increased ? 0.22 : 0.12)
             : .black.opacity(increased ? 0.55 : 0.35)
-    }
-
-    private func loadArtworkColor() async {
-        guard let url = player.current?.artworkURL else {
-            artworkRGB = nil
-            return
-        }
-        guard let image = await Covers.image(for: url), !Task.isCancelled else {
-            if player.current?.artworkURL == url { artworkRGB = nil }
-            return
-        }
-        let extracted = await Task.detached(priority: .utility) {
-            ArtworkColor.dominant(in: image)
-        }.value
-        guard !Task.isCancelled, player.current?.artworkURL == url else { return }
-        artworkRGB = extracted
     }
 }

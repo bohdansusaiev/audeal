@@ -42,14 +42,14 @@ struct SettingsTests {
                                                           "downloads", "allPlaylists", "playlists"])
     }
 
-    /// System follows the Mac's accent, except Multicolor, where Audeal uses its own blue.
+    /// System follows the Mac's accent, except Multicolor, where Audeal uses its own.
     @Test func multicolorMeansAudealsOwn() {
         #expect(AccentChoice.system.tint(macIsMulticolor: true) == AccentChoice.audeal.color)
         #expect(AccentChoice.system.tint(macIsMulticolor: false) == nil)
         #expect(AccentChoice.blue.tint(macIsMulticolor: true) == .blue)
     }
 
-    /// Words on Audeal's own accent can be read: near black on its blue in the dark, also when that's what following the Mac comes to.
+    /// Words on Audeal's own accent can be read: near black in the dark, also when that's what following the Mac comes to.
     @MainActor @Test func wordsOnTheAccent() {
         for choice in AccentChoice.allCases {
             for scheme in [ColorScheme.light, .dark] {
