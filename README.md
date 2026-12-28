@@ -82,7 +82,7 @@ The app ends up in `dist`.
 <table>
   <tr>
     <td width="50%"><img src="docs/images/dark-artist.png" alt="An artist's page, with their top songs, latest video and videos"></td>
-    <td width="50%"><img src="docs/images/dark-now.png" alt="Now Playing, with the cover's colours filling the window"></td>
+    <td width="50%"><img src="docs/images/dark-now.png" alt="Now Playing, with the cover's colors filling the window"></td>
   </tr>
   <tr>
     <td align="center">An artist's page</td>
